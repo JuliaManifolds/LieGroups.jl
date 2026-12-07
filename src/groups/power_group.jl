@@ -42,7 +42,7 @@ function _compose!(
         PoG::LieGroup{𝔽, Op, M}, k, g, h
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         compose!(
@@ -53,6 +53,13 @@ function _compose!(
         )
     end
     return k
+end
+
+# the identity of a power Lie group reads as the identity of the factor in every component
+function ManifoldsBase._read(
+        ::ManifoldsBase.AbstractPowerManifold, rep_size, ::Identity{PowerGroupOperation{O}}, i
+    ) where {O <: AbstractGroupOperation}
+    return Identity{O}()
 end
 
 function ManifoldsBase.check_size(
@@ -82,7 +89,7 @@ function conjugate!(
         PoG::LieGroup{𝔽, Op, M}, h, g, k
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         conjugate!(
@@ -99,7 +106,7 @@ function diff_conjugate!(
         PoG::LieGroup{𝔽, Op, M}, Y, g, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_conjugate!(
@@ -116,7 +123,7 @@ function diff_conjugate!(
         PoG::LieGroup{𝔽, Op, M}, Y, g, ::Identity{Op}, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     e_g = Identity(G)
     for i in ManifoldsBase.get_iterator(PM)
@@ -134,7 +141,7 @@ function diff_inv!(
         PoG::LieGroup{𝔽, Op, M}, Y, g, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_inv!(
@@ -151,7 +158,7 @@ function diff_left_compose!(
         PoG::LieGroup{𝔽, Op, M}, Y, g, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_left_compose!(
@@ -168,7 +175,7 @@ function diff_left_compose!(
         PoG::LieGroup{𝔽, Op, M}, Y, ::Identity{Op}, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_left_compose!(
@@ -186,7 +193,7 @@ function diff_right_compose!(
         PoG::LieGroup{𝔽, Op, M}, Y, g, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_right_compose!(
@@ -203,7 +210,7 @@ function diff_right_compose!(
         PoG::LieGroup{𝔽, Op, M}, Y, ::Identity{Op}, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         diff_right_compose!(
@@ -221,7 +228,7 @@ function ManifoldsBase.exp!(
         PoG::LieGroup{𝔽, Op, M}, h, g, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         exp!(
@@ -238,7 +245,7 @@ function ManifoldsBase.exp!(
         PoG::LieGroup{𝔽, Op, M}, h, X
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         exp!(
@@ -260,7 +267,7 @@ function jacobian_exp!(
         PoG::LieGroup{𝔽, Op, M}, J, X, B::DefaultLieAlgebraOrthogonalBasis
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     dim = manifold_dimension(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     fill!(J, 0)
@@ -273,8 +280,8 @@ function jacobian_exp!(
     return J
 end
 
-function ManifoldsBase.hat!(
-        Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, X, c
+function get_vector_lie!(
+        Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, X, c, B::DefaultLieAlgebraOrthogonalBasis
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PoG = Po𝔤.manifold
     PM = PoG.manifold
@@ -283,7 +290,7 @@ function ManifoldsBase.hat!(
     v_iter = 1
     𝔤 = LieAlgebra(LieGroup(PM.manifold, PoG.op.op))
     for i in ManifoldsBase.get_iterator(PM)
-        hat!(𝔤, ManifoldsBase._write(PM, rep_size, X, i), c[v_iter:(v_iter + dim - 1)])
+        get_vector_lie!(𝔤, ManifoldsBase._write(PM, rep_size, X, i), view(c, v_iter:(v_iter + dim - 1)), B)
         v_iter += dim
     end
     return X
@@ -296,12 +303,18 @@ function LieGroups.identity_element(
     G = LieGroup(PM.manifold, PoG.op.op)
     return [identity_element(G, T) for _ in ManifoldsBase.get_iterator(PM)]
 end
+function LieGroups.identity_element(
+        PoG::LieGroup{𝔽, Op, M}, ::Type{Array{T, N}}
+    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold, T, N}
+    e = Array{T, N}(undef, representation_size(PoG.manifold))
+    return identity_element!(PoG, e)
+end
 
 function identity_element!(
         PoG::LieGroup{𝔽, Op, M}, e
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         identity_element!(G, ManifoldsBase._write(PM, rep_size, e, i))
@@ -329,7 +342,7 @@ function _inv!(
         PoG::LieGroup{𝔽, Op, M}, h, g
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     for i in ManifoldsBase.get_iterator(PM)
         inv!(
@@ -344,7 +357,7 @@ function Manifolds.inv!(
         PoG::LieGroup{𝔽, Op, M}, h, ::Identity{Op}
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     e_g = Identity(G.op)
     for i in ManifoldsBase.get_iterator(PM)
@@ -357,7 +370,7 @@ function lie_bracket!(
         PoA::LieAlgebra{𝔽, Op, <:LieGroup{𝔽, Op, M}}, Z, X, Y
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoA.manifold.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     𝔤 = LieAlgebra(LieGroup(PM.manifold, PoA.manifold.op.op))
     for i in ManifoldsBase.get_iterator(PM)
         lie_bracket!(
@@ -374,7 +387,7 @@ function ManifoldsBase.log!(
         PoG::LieGroup{𝔽, Op, M}, X, g
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
     e_g = Identity(G.op)
     for i in ManifoldsBase.get_iterator(PM)
@@ -401,7 +414,7 @@ function ManifoldsBase.log!(
         PoG::LieGroup{𝔽, Op, M}, X, g, h
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PM = PoG.manifold
-    rep_size = representation_size(PM)
+    rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op) # generate the single Lie group
     for i in ManifoldsBase.get_iterator(PM)
         log!(
@@ -424,8 +437,8 @@ function Base.show(
     return print(io, "PowerLieGroup($L, $(join(size, ", ")))")
 end
 
-function ManifoldsBase.vee!(
-        Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, c, X
+function get_coordinates_lie!(
+        Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, c, X, B::DefaultLieAlgebraOrthogonalBasis
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
     PoG = Po𝔤.manifold
     PM = PoG.manifold
@@ -434,7 +447,7 @@ function ManifoldsBase.vee!(
     𝔤 = LieAlgebra(LieGroup(PM.manifold, PoG.op.op))
     v_iter = 1
     for i in ManifoldsBase.get_iterator(PM)
-        vee!(𝔤, view(c, v_iter:(v_iter + dim - 1)), ManifoldsBase._read(PM, rep_size, X, i))
+        get_coordinates_lie!(𝔤, view(c, v_iter:(v_iter + dim - 1)), ManifoldsBase._read(PM, rep_size, X, i), B)
         v_iter += dim
     end
     return c
