@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `identity_element(G, T)` for the `AbelianMultiplicationGroupOperation` accepts zero-dimensional array types `T`.
 * `identity_element(G, T)` for the `AdditionGroupOperation` returns an array with the element type of `T`.
 * `Identity(MatrixMultiplicationGroupOperation()) * v` returns `v` for a vector `v`, so the in-place `apply!` of the `LeftMultiplicationGroupAction` accepts the `Identity`.
+* A `PowerLieGroup` in the default array representation, for example `SpecialOrthogonalGroup(3)^2`, and a nested power of a Lie group without a representation size, for example of `SpecialEuclideanGroup(2)`, compute `compose`, `inv`, `exp`, `log`, `identity_element`, and the other element-wise functions on each factor.
+* The in-place functions of a `PowerLieGroup` accept the `Identity` as a group element, for example `exp!(G, h, Identity(G), X)` and `log!(G, X, Identity(G), h)`.
+* `hat`, `vee`, `get_vector`, and `get_coordinates` on the Lie algebra of a `PowerLieGroup` use the Lie algebra basis of each factor.
 
 ## [0.1.12] 2026-08-24
 

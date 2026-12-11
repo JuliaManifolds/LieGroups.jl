@@ -52,6 +52,15 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
         :jacobian_exp => Matrix{Float64}(LinearAlgebra.I, 4, 4),
     )
     LieGroups.Test.test_lie_group(pG2, properties2, expectations2)
+    @testset "Identity in the element-wise in-place functions" begin
+        # the identity of a translation group is zero: c_e(h) = h, c_g(e) = e, exp_e(X) = X, log_e(h) = h, dρ_e = id
+        e = Identity(pG2)
+        @test conjugate!(pG2, zero.(g), e, h) == h
+        @test conjugate!(pG2, copy.(g), g, e) == zero.(g)
+        @test exp!(pG2, zero.(g), e, X) == X
+        @test log!(pG2, zero.(X), e, h) == h
+        @test diff_left_compose!(pG2, zero.(X), g, e, X) == X
+    end
     @testset "jacobian_exp is block-diagonal for components" begin
         B = DefaultLieAlgebraOrthogonalBasis()
         Gp = PowerLieGroup(SpecialOrthogonalGroup(3), NestedPowerRepresentation(), 2)
@@ -71,10 +80,41 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
         jacobian_exp!(Gp, Jp2, Xt, B)
         @test isapprox(Jp, Jp2)
     end
+    @testset "Element-wise functions read one factor at a time" begin
+        H = SpecialOrthogonalGroup(3)
+        PH = H^2
+        r1 = [0.0 -1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0] # rotation by π/2 around the z-axis
+        r2 = [1.0 0.0 0.0; 0.0 0.0 -1.0; 0.0 1.0 0.0] # rotation by π/2 around the x-axis
+        ga, ha = cat(r1, r2; dims = 3), cat(r2, r1; dims = 3)
+        Xa = cat([0.0 -π / 2 0.0; π / 2 0.0 0.0; 0.0 0.0 0.0], [0.0 0.0 0.0; 0.0 0.0 -π / 2; 0.0 π / 2 0.0]; dims = 3)
+        @test isapprox(compose(PH, ga, ha), cat(r1 * r2, r2 * r1; dims = 3))
+        @test isapprox(inv(PH, ga), cat(transpose(r1), transpose(r2); dims = 3))
+        @test isapprox(identity_element(PH), cat(Matrix{Float64}(I, 3, 3), Matrix{Float64}(I, 3, 3); dims = 3))
+        @test isapprox(log(PH, ga), Xa)
+        @test isapprox(exp(PH, Xa), ga)
+        @test is_vector(PH, ga, Xa)
+        # a factor without a representation size, with affine matrices as points
+        PSE = PowerLieGroup(SpecialEuclideanGroup(2), NestedPowerRepresentation(), 2)
+        m1 = [0.0 -1.0 1.0; 1.0 0.0 0.0; 0.0 0.0 1.0] # rotation by π/2, translation by (1, 0)
+        m2 = [1.0 0.0 0.0; 0.0 1.0 2.0; 0.0 0.0 1.0] # translation by (0, 2)
+        @test isapprox(compose(PSE, [m1, m2], [m2, m1]), [m1 * m2, m2 * m1])
+    end
     @testset "Special cases with identity" begin
         e = Identity(pG)
         @test ManifoldsBase.check_size(pG, e) == nothing
         eF = Identity(AdditionGroupOperation())
         @test ManifoldsBase.check_size(pG, eF) isa DomainError
+    end
+    @testset "hat and vee use the Lie algebra basis of the factor" begin
+        H = SpecialLinearGroup(2)
+        PH = PowerLieGroup(H, NestedPowerRepresentation(), 2)
+        𝔥, 𝔭 = LieAlgebra(H), LieAlgebra(PH)
+        c = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+        Xs = [hat(𝔥, c[1:3]), hat(𝔥, c[4:6])]
+        @test all(isapprox.(hat(𝔭, c), Xs))
+        Zs = [zeros(2, 2), zeros(2, 2)]
+        hat!(𝔭, Zs, c)
+        @test all(isapprox.(Zs, Xs))
+        @test isapprox(vee(𝔭, Xs), c)
     end
 end
