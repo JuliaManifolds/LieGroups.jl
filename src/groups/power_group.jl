@@ -5,7 +5,7 @@
 @doc """
     PowerGroupOperation{O<:AbstractGroupOperation} <: AbstractGroupOperation
 
-A struct do model a that a certain group operation is applied element-wise on a [`PowerManifold`](@extref `ManifoldsBase.PowerManifold`).
+A struct to model that a certain group operation is applied element-wise on a [`PowerManifold`](@extref `ManifoldsBase.PowerManifold`).
 
 # Constructor
 
@@ -18,18 +18,17 @@ end
 @doc """
     PowerLieGroup(G::LieGroup, args...; kwargs...)
     (G::LieGroup)^(n::Integer) = PowerLieGroup(G, n)
+    (G::LieGroup)^(n::NTuple{N,Integer}) = PowerLieGroup(G, n...)
 
-Generate the [`LieGroup`](@ref) of the `n`-th power of a Lie group `G` or manifold `M`.
-If passed a Lie group `G`, the group operation on the [`PowerLieGroup`](@ref) is the same as on `G`,
+Generate the [`LieGroup`](@ref) of the `n`-th power of a Lie group `G`.
+The group operation on the [`PowerLieGroup`](@ref) is the same as on `G`,
 but applied elementwise. Internally, the corresponding [`PowerGroupOperation`](@ref) is created.
-If you pass a manifold `M`, you have to provide the corresponding [`PowerGroupOperation`](@ref) yourself.
+For a manifold `M` and a group operation `op`, you can provide the [`PowerGroupOperation`](@ref) together with the [`PowerManifold`](@extref `ManifoldsBase.PowerManifold`) of `M` as `LieGroup(PowerManifold(M, args...; kwargs...), PowerGroupOperation(op))`.
 
 Both the arguments `args...` as well as the keyword arguments `kwargs...` are passed on to
 the constructor of the [`PowerManifold`](@extref `ManifoldsBase.PowerManifold`).
 This especially includes the `size` of the manifold and allows to specify a [`NestedPowerRepresentation`](@extref `ManifoldsBase.NestedPowerRepresentation`).
 """
-PowerLieGroup(::AbstractManifold, args...; kwargs...)
-
 function PowerLieGroup(G::LieGroup, args...; kwargs...)
     M = G.manifold
     pM = ManifoldsBase.PowerManifold(M, args...; kwargs...)
@@ -37,6 +36,7 @@ function PowerLieGroup(G::LieGroup, args...; kwargs...)
 end
 
 Base.:^(G::LieGroup, n::Integer) = PowerLieGroup(G, n)
+Base.:^(G::LieGroup, n::NTuple{N, Integer}) where {N} = PowerLieGroup(G, n...)
 
 function _compose!(
         PoG::LieGroup{𝔽, Op, M}, k, g, h
@@ -181,7 +181,7 @@ function diff_left_compose!(
         diff_left_compose!(
             G,
             ManifoldsBase._write(PM, rep_size, Y, i),
-            PoG.op.op,
+            Identity(G),
             ManifoldsBase._read(PM, rep_size, h, i),
             ManifoldsBase._read(PM, rep_size, X, i),
         )
@@ -216,7 +216,7 @@ function diff_right_compose!(
         diff_right_compose!(
             G,
             ManifoldsBase._write(PM, rep_size, Y, i),
-            PoG.op.op,
+            Identity(G),
             ManifoldsBase._read(PM, rep_size, h, i),
             ManifoldsBase._read(PM, rep_size, X, i),
         )
@@ -325,7 +325,7 @@ end
 function ManifoldsBase.inner(
         Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, X, Y
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
-    v = PoG = Po𝔤.manifold
+    PoG = Po𝔤.manifold
     PM = PoG.manifold
     𝔤 = LieAlgebra(LieGroup(PM.manifold, PoG.op.op))
     rep_size = representation_size(PM.manifold)
@@ -389,7 +389,6 @@ function ManifoldsBase.log!(
     PM = PoG.manifold
     rep_size = representation_size(PM.manifold)
     G = LieGroup(PM.manifold, PoG.op.op)
-    e_g = Identity(G.op)
     for i in ManifoldsBase.get_iterator(PM)
         log!(
             G,
@@ -429,12 +428,14 @@ end
 
 function Base.show(
         io::IO, G::LieGroup{𝔽, Op, M}
-    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
+    ) where {𝔽, Op <: PowerGroupOperation, TPR, M <: ManifoldsBase.AbstractPowerManifold{𝔽, <:Any, TPR}}
     PM = G.manifold
     POp = G.op
     L = LieGroup(PM.manifold, POp.op)
     size = get_parameter(G.manifold.size)
-    return print(io, "PowerLieGroup($L, $(join(size, ", ")))")
+    rep = TPR === Manifolds.ArrayPowerRepresentation ? "" : "$(TPR()), "
+    param = G.manifold.size isa ManifoldsBase.TypeParameter ? "; parameter=:type" : ""
+    return print(io, "PowerLieGroup($L, $rep$(join(size, ", "))$param)")
 end
 
 function get_coordinates_lie!(

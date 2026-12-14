@@ -5,6 +5,8 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
     op = LieGroups.Test.DummyOperation()
     G = LieGroup(M, op)
     pG = G^2
+    # a tuple of sizes gives the power Lie group, as M^(2, 3) gives the power manifold
+    @test G^(2, 3) == PowerLieGroup(G, 2, 3)
 
     properties1 = Dict(:Name => "The generic Power Manifold", :Functions => [show])
     expectations1 = Dict(
@@ -19,6 +21,10 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
     @testset "convenience access" begin
         @test g[pG2, 1] === g[1]
     end
+    @testset "show names parameter=:type" begin
+        pG3 = PowerLieGroup(TranslationGroup(2), 2; parameter = :type)
+        @test repr(pG3) == "PowerLieGroup(TranslationGroup(2; field=ℝ), 2; parameter=:type)"
+    end
 
     properties2 = Dict(
         :Name => "The generic nested Power Manifold",
@@ -27,31 +33,34 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
         :Rng => Random.MersenneTwister(),
         :Functions => [
             adjoint,
-            compose,
-            conjugate,
-            diff_conjugate,
-            diff_inv,
-            diff_left_compose,
-            diff_right_compose,
+            compose, conjugate,
+            diff_conjugate, diff_inv, diff_left_compose, diff_right_compose,
             exp,
             hat,
-            inv,
-            inv_left_compose,
-            inv_right_compose,
-            is_identity,
+            inv, inv_left_compose, inv_right_compose, is_identity,
             jacobian_exp,
-            lie_bracket,
-            log,
+            lie_bracket, log,
             rand,
+            show,
             vee,
         ],
     )
     expectations2 = Dict(
-        :repr => "PowerLieGroup(LieGroup(LieGroups.Test.DummyManifold(), LieGroups.Test.DummyOperation()), 2)",
+        :repr => "PowerLieGroup(TranslationGroup(2; field=ℝ), NestedPowerRepresentation(), 2)",
         # TranslationGroup(2)² is flat and Abelian, so the Jacobian of exp is the identity
         :jacobian_exp => Matrix{Float64}(LinearAlgebra.I, 4, 4),
     )
     LieGroups.Test.test_lie_group(pG2, properties2, expectations2)
+    @testset "At the identity each factor receives its identity" begin
+        PP = PowerLieGroup(PowerLieGroup(TranslationGroup(2), NestedPowerRepresentation(), 2), NestedPowerRepresentation(), 2)
+        hh = [[[1.0, 0.0], [0.0, 3.0]], [[0.0, 1.0], [2.0, 0.0]]]
+        XX = [[[0.0, 0.1], [0.2, 0.0]], [[0.1, 0.2], [0.0, 0.3]]]
+        # on a translation group both differentials are the identity map
+        Z = [[zeros(2), zeros(2)], [zeros(2), zeros(2)]]
+        @test diff_left_compose!(PP, Z, Identity(PP), hh, XX) == XX
+        Z = [[zeros(2), zeros(2)], [zeros(2), zeros(2)]]
+        @test diff_right_compose!(PP, Z, Identity(PP), hh, XX) == XX
+    end
     @testset "Identity in the element-wise in-place functions" begin
         # the identity of a translation group is zero: c_e(h) = h, c_g(e) = e, exp_e(X) = X, log_e(h) = h, dρ_e = id
         e = Identity(pG2)
