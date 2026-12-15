@@ -428,7 +428,7 @@ end
 
 function Base.show(
         io::IO, G::LieGroup{𝔽, Op, M}
-    ) where {𝔽, Op <: PowerGroupOperation, TPR, M <: ManifoldsBase.AbstractPowerManifold{𝔽, <:Any, TPR}}
+    ) where {𝔽, Op <: PowerGroupOperation, TPR <: AbstractPowerRepresentation, M <: ManifoldsBase.AbstractPowerManifold{𝔽, <:Any, TPR}}
     PM = G.manifold
     POp = G.op
     L = LieGroup(PM.manifold, POp.op)
