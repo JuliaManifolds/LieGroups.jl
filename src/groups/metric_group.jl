@@ -45,6 +45,9 @@ Manifolds.metric(G::MetricLieGroup) = G.metric
 
 Base.getindex(g::Union{ManifoldsBase.AbstractManifoldPoint, Identity}, G::MetricLieGroup, i) = getindex(g, base_lie_group(G), i)
 Base.getindex(g::AbstractArray, G::MetricLieGroup, i) = getindex(g, base_lie_group(G), i)
+# Note that we have to upper-bound the first argument of getindex to avoid, for example, catching types in constructions like these:
+# MG = MetricLieGroup(SpecialOrthogonalGroup(3), DefaultMetric())
+# AbstractLieGroup[MG, SpecialOrthogonalGroup(3)]  # got MethodError: getindex(::Type{AbstractLieGroup}, ::MetricLieGroup{…}, ::SpecialOrthogonalGroup{…}) is ambiguous; expected a Vector{AbstractLieGroup} with both groups
 function Base.getindex(
         X::ManifoldsBase.AbstractTangentVector, 𝔤::LieAlgebra{𝔽, O, <:MetricLieGroup}, i
     ) where {𝔽, O <: AbstractGroupOperation}
