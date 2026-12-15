@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `push_forward_tangent` and `pull_back_tangent` on a `MetricLieGroup` call the wrapped Lie group.
 * `jacobian_conjugate` allocates on a `MetricLieGroup`.
 * The index access `g[G, i]` on a `MetricLieGroup` is defined for arrays, `AbstractManifoldPoint`s, and the `Identity`, and `X[𝔤, i]` on its Lie algebra for arrays and `AbstractTangentVector`s, which resolves ambiguities with other `getindex` methods.
+* A `PowerLieGroup` in the default array representation, for example `SpecialOrthogonalGroup(3)^2`, and a nested power of a Lie group without a representation size, for example of `SpecialEuclideanGroup(2)`, compute `compose`, `inv`, `exp`, `log`, `identity_element`, and the other element-wise functions on each factor.
+* The in-place functions of a `PowerLieGroup` accept the `Identity` as a group element, for example `exp!(G, h, Identity(G), X)` and `log!(G, X, Identity(G), h)`.
+* `hat`, `vee`, `get_vector`, and `get_coordinates` on the Lie algebra of a `PowerLieGroup` use the Lie algebra basis of each factor.
+* `G^(args...)` of a Lie group `G` now also works for tuples of integers.
+* `diff_left_compose!` and `diff_right_compose!` on a `PowerLieGroup` pass the identity of the single Lie group at the `Identity`.
+* `show` of a `PowerLieGroup` fixed.
 
 ## [0.1.12] 2026-08-24
 
