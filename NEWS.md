@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `identity_element(G, T)` for the `AbelianMultiplicationGroupOperation` accepts zero-dimensional array types `T`.
 * `identity_element(G, T)` for the `AdditionGroupOperation` returns an array with the element type of `T`.
 * `Identity(MatrixMultiplicationGroupOperation()) * v` returns `v` for a vector `v`, so the in-place `apply!` of the `LeftMultiplicationGroupAction` accepts the `Identity`.
+* `push_forward_tangent` and `pull_back_tangent` on a `MetricLieGroup` call the wrapped Lie group.
+* `jacobian_conjugate` allocates on a `MetricLieGroup`.
+* The index access `g[G, i]` on a `MetricLieGroup` is defined for arrays, `AbstractManifoldPoint`s, and the `Identity`, and `X[𝔤, i]` on its Lie algebra for arrays and `AbstractTangentVector`s, which resolves ambiguities with other `getindex` methods.
 
 ## [0.1.12] 2026-08-24
 

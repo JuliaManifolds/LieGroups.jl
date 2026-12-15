@@ -26,9 +26,9 @@ end
         g1 = 1 / sqrt(2) * [1.0 1.0; -1.0 1.0]
         g2 = [0.0 -1.0; 1.0 0.0]
         g3 = [1.0 0.0; 0.0 1.0]
-        X1, X2, X3 = [0.0 0.1; -0.1 0.0], [0.0 -0.2; 2.0 0.0], [0.0 0.0; 0.0 0.0]
+        X1, X2, X3 = [0.0 0.1; -0.1 0.0], [0.0 -0.2; 0.2 0.0], [0.0 0.0; 0.0 0.0]
         properties = Dict(
-            :Name => "The orthogonal group O(2)",
+            :Name => "The special orthogonal group SO(2) with a dummy metric",
             :Points => [g1, g2, g3],
             :Vectors => [X1, X2, X3],
             :Rng => Random.MersenneTwister(),
@@ -52,6 +52,11 @@ end
         )
         expectations = Dict(:repr => "MetricLieGroup(SpecialOrthogonalGroup(2), LieGroups.Test.DummyMetric())")
         LieGroups.Test.test_lie_group(G, properties, expectations)
+        rm = BaseManifoldRetraction(ExponentialRetraction())
+        @test retract(G, g2, X1, rm) == retract(SO2, g2, X1, rm)
+        @test pull_back_tangent(G, g2, X1) == pull_back_tangent(SO2, g2, X1)
+        # SO(2) is Abelian, so conjugation is the identity map
+        @test jacobian_conjugate(G, g1, g2) ≈ ones(1, 1)
     end
     @testset "Passthrough for index access" begin
         SE2 = SpecialEuclideanGroup(2)
@@ -70,6 +75,9 @@ end
         @test gT[SE2, :Translation] == gT[G, :Translation]
         @test XT[se2, :Rotation] == XT[𝔤, :Rotation]
         @test XT[se2, :Translation] == XT[𝔤, :Translation]
+        # a typed vector of Lie groups that starts with a metric group
+        @test AbstractLieGroup[G, SE2] == [G, SE2]
+        @test Identity(G)[G, :Rotation] === Identity(SE2)[SE2, :Rotation]
     end
     @testset "Testing that correct defaults for metric functions are used" begin
         T2 = TranslationGroup(2)
