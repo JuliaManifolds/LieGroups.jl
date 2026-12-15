@@ -1301,12 +1301,12 @@ function ManifoldsBase.allocate_result(
     )
     return ManifoldsBase.allocate_result(base_manifold(G), ManifoldsBase.exp, args...)
 end
-function ManifoldsBase.allocate_result(G::LieGroup, f::typeof(jacobian_conjugate), g, h, B)
-    n = number_of_coordinates(G.manifold, B)
+function ManifoldsBase.allocate_result(G::AbstractLieGroup, f::typeof(jacobian_conjugate), g, h, B)
+    n = number_of_coordinates(base_manifold(G), B)
     return zeros(float(number_eltype(g)), n, n)
 end
-function ManifoldsBase.allocate_result(G::LieGroup, f::typeof(jacobian_exp), X, B)
-    n = number_of_coordinates(G.manifold, B)
+function ManifoldsBase.allocate_result(G::AbstractLieGroup, f::typeof(jacobian_exp), X, B)
+    n = number_of_coordinates(base_manifold(G), B)
     return zeros(float(number_eltype(X)), n, n)
 end
 function ManifoldsBase.allocate_result(G::AbstractLieGroup, f::typeof(log), args...)

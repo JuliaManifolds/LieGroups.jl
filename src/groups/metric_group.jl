@@ -1,8 +1,8 @@
 """
     MetricLieGroup{
         𝔽, O <: AbstractGroupOperation, M <: ManifoldsBase.AbstractManifold{𝔽},
-        L <: LieGroup{𝔽, O, M}, G <: AbstractMetric
-    } <: AbstractLieGroup{𝔽, O, M}}
+        G <: LieGroup{𝔽, O, M}, Metric <: AbstractMetric
+    } <: AbstractLieGroup{𝔽, O, M}
 
 Equip an [`AbstractLieGroup`](@ref) ``$(_math(:G))`` explicitly with an [`AbstractMetric`](@extref `ManifoldsBase.AbstractMetric`) `⟨⋅,⋅⟩`.
 
@@ -11,12 +11,12 @@ implement all functions on their [`LieAlgebra`](@ref) with respect to a metric,
 that corresponds to a certain “default metric”, either because it is a widely recognized metric
 or because the first implementation within `LieGroups.jl` was done with respect to this metric.
 
-This default is usually indicated by checking that [`metric(L)`](@extref `Manifolds`) returns [`DefaultMetric`](@extref `ManifoldsBase.DefaultMetric`).
+This default is usually indicated by checking that [`metric`](@ref)`(G)` returns [`DefaultMetric`](@extref `ManifoldsBase.DefaultMetric`).
 
 This decorator type allows to explicitly equip the Lie group with a different metric.
 Note that for any functions unrelated to the metric, this new Lie group will simply forward
 to the Lie group that is internally stored.
-This for example includes group operations like [`compose`], `inv`, or `identity_element`,
+This for example includes group operations like [`compose`](@ref), `inv`, or `identity_element`,
 or functions that are already otherwise passed on to the inner manifold like [`manifold_dimension`](@extref `ManifoldsBase.manifold_dimension-Tuple{AbstractManifold}`).
 
 # Constructor
@@ -43,10 +43,13 @@ Get the [`AbstractMetric`](@extref `ManifoldsBase.AbstractMetric`) associated wi
 """
 Manifolds.metric(G::MetricLieGroup) = G.metric
 
-Base.getindex(g, G::MetricLieGroup, i) = getindex(g, base_lie_group(G), i)
+Base.getindex(g::Union{ManifoldsBase.AbstractManifoldPoint, Identity}, G::MetricLieGroup, i) = getindex(g, base_lie_group(G), i)
 Base.getindex(g::AbstractArray, G::MetricLieGroup, i) = getindex(g, base_lie_group(G), i)
+# Note that we have to upper-bound the first argument of getindex to avoid, for example, catching types in constructions like these:
+# MG = MetricLieGroup(SpecialOrthogonalGroup(3), DefaultMetric())
+# AbstractLieGroup[MG, SpecialOrthogonalGroup(3)]  # got MethodError: getindex(::Type{AbstractLieGroup}, ::MetricLieGroup{…}, ::SpecialOrthogonalGroup{…}) is ambiguous; expected a Vector{AbstractLieGroup} with both groups
 function Base.getindex(
-        X, 𝔤::LieAlgebra{𝔽, O, <:MetricLieGroup}, i
+        X::ManifoldsBase.AbstractTangentVector, 𝔤::LieAlgebra{𝔽, O, <:MetricLieGroup}, i
     ) where {𝔽, O <: AbstractGroupOperation}
     # unwrap Algebra and metric decorator
     return getindex(X, LieAlgebra(base_lie_group(base_lie_group(𝔤))), i)
@@ -121,6 +124,13 @@ function lie_bracket!(
     ) where {𝔽, O <: AbstractGroupOperation}
     G = base_lie_group(base_lie_group(𝔤)) # access Lie group without metric decorator
     return lie_bracket!(LieAlgebra(G), Z, X, Y)
+end
+
+function pull_back_tangent!(G::MetricLieGroup, Y, g, X; kwargs...)
+    return pull_back_tangent!(base_lie_group(G), Y, g, X; kwargs...)
+end
+function push_forward_tangent!(G::MetricLieGroup, Y, g, X; kwargs...)
+    return push_forward_tangent!(base_lie_group(G), Y, g, X; kwargs...)
 end
 
 function Base.show(io::IO, G::MetricLieGroup)
