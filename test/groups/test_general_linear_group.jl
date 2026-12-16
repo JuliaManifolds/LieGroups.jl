@@ -51,25 +51,27 @@ using ManifoldsBase: ℂ
             e = Identity(G)
             p = 3.0 * ones(1, 1)
             X = 1.0 * ones(1, 1)
-            @test exp(G, p, X) ≈ p * exp(X)' * exp(X - X')
+            @test exp(G, p, X) ≈ p * exp(X)
             q = exp(G, p, X)
             Y = log(G, p, q)
             @test Y ≈ X
             @test exp(G, X) ≈ exp(X)
             @test log(G, exp(X)) ≈ X
-            log(G, Identity(G)) == zeros(1, 1) # Matrix to matrix
+            @test log(G, e) == zeros(1, 1) # Matrix to matrix
         end
         @testset "complex" begin
             G = GeneralLinearGroup(1; field = ℂ)
+            @test GeneralLinearGroup(1, ℂ) == G
             e = Identity(G)
             p = (1 + im) * ones(1, 1)
             X = (1 - im) * ones(1, 1)
-            @test exp(G, p, X) ≈ p * exp(X)' * exp(X - X')
+            @test exp(G, p, X) ≈ p * exp(X)
             q = exp(G, p, X)
             Y = log(G, p, q)
             @test Y ≈ X
             @test exp(G, X) ≈ exp(X)
             @test log(G, exp(X)) ≈ X
+            @test log(G, e) == zeros(ComplexF64, 1, 1)
         end
     end
 end

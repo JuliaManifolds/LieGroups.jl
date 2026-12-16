@@ -10,13 +10,14 @@ $(_tex(:qquad)) 𝔽 ∈ $(_tex(:Set, "ℝ, ℂ")),
 equipped with the [`MatrixMultiplicationGroupOperation`](@ref) as the group operation.
 
 The set of invertible matrices is a Riemannian manifold, since it inherits its structure from
-the embedding as an open subset of the space of matrices ``ℝ^{n×n}``.
+the embedding as an open subset of the space of matrices ``𝔽^{n×n}``.
 
 # Constructor
 
     GeneralLinearGroup(n::Int; field=ℝ, kwargs...)
+    GeneralLinearGroup(n::Int, field::AbstractNumbers; kwargs...)
 
-Generate the general linear group on ``𝔽^{n×n}``.
+Generate the general linear group on ``𝔽^{n×n}``, where the field ``𝔽`` is given as a keyword or as the second argument.
 All keyword arguments in `kwargs...` are passed on to [`InvertibleMatrices`](@extref `Manifolds.InvertibleMatrices`).
 """
 const GeneralLinearGroup{𝔽, T} = LieGroup{
@@ -28,6 +29,9 @@ function GeneralLinearGroup(n::Int; field = ManifoldsBase.ℝ, kwargs...)
     return GeneralLinearGroup{typeof(Im).parameters...}(
         Im, MatrixMultiplicationGroupOperation()
     )
+end
+function GeneralLinearGroup(n::Int, field::AbstractNumbers; kwargs...)
+    return GeneralLinearGroup(n; field = field, kwargs...)
 end
 
 _doc_exp_GLn = """
