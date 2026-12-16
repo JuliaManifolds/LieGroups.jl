@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * [DocumenterCodeBlocks.jl](https://fredrikekre.github.io/DocumenterCodeBlocks.jl/stable/) plugin added to the documentation
 * [DocumenterLandingPage.jl](https://csvance.github.io/DocumenterLandingPage.jl/) enhances the start page with a short teaser for the package now.
 * `GeneralLinearGroup(n, field)` with the field as second positional argument.
+* `push_forward_tangent` and `pull_back_tangent` for `ProductLieGroup` and `PowerLieGroup`.
+* `is_flat` and `injectivity_radius` for `ProductLieGroup`, `PowerLieGroup`, and `ValidationLieGroup`, computed from the factors or the wrapped Lie group.
 
 ### Fixed
 
@@ -32,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `exp!` and `log!` on the `HeisenbergGroup` are correct when the output shares memory with an input.
 * `hat!` and `get_vector!` on the Lie algebra of the `SpecialEuclideanGroup` set the last row of the matrix to zero.
 * `show` of a semidirect product Lie group prints its `action_on` keyword.
+* `conjugate!`, `exp!`, and `log!` on a `ProductLieGroup` accept the `Identity` as a group element.
+* `show` of a `ProductLieGroup` prints its factor Lie groups.
+* `check_size` on a `ProductLieGroup` returns a `DomainError` for the `Identity` of another group operation.
 
 ## [0.1.12] 2026-08-24
 

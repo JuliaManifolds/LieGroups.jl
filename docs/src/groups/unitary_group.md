@@ -8,7 +8,7 @@ For this Lie group, several implementations are already covered by the defaults 
 
 ```@autodocs
 Modules = [LieGroups]
-Pages = ["groups/unitary.jl"]
+Pages = ["groups/unitary_group.jl"]
 Order = [:function]
 ```
 

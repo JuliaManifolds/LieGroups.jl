@@ -22,7 +22,7 @@ function LieGroups.identity_element(
         G::LieGroup{𝔽, <:LieGroups.AbstractProductGroupOperation}, ::Type{<:ArrayPartition{T, U}}
     ) where {𝔽, T, U <: Tuple}
     Gs = map(LieGroup, G.manifold.manifolds, G.op.operations)
-    return ArrayPartition(map(identity_element, Gs, U.parameters)...)
+    return ArrayPartition(map(identity_element, Gs, fieldtypes(U))...)
 end
 
 function LieGroups.get_vector_lie(

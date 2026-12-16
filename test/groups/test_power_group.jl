@@ -89,6 +89,28 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
         jacobian_exp!(Gp, Jp2, Xt, B)
         @test isapprox(Jp, Jp2)
     end
+    @testset "is_flat and injectivity_radius from the factor" begin
+        # flat exactly when the factor is: SE(2) is flat, SE(3) is not
+        @test is_flat(SpecialEuclideanGroup(2)^3)
+        @test !is_flat(PowerLieGroup(SpecialEuclideanGroup(3), NestedPowerRepresentation(), 2))
+        # the exponential of the Heisenberg group is a diffeomorphism
+        @test injectivity_radius(HeisenbergGroup(1)^2) == Inf
+    end
+    @testset "push forward and pull back per component" begin
+        # GL(2) represents tangent vectors at g as gX
+        Gq = PowerLieGroup(GeneralLinearGroup(2), NestedPowerRepresentation(), 2)
+        gq = [[2.0 1.0; 0.0 1.0], [1.0 0.0; 1.0 3.0]]
+        Xq = [[0.1 -0.3; 0.2 0.4], [0.0 0.5; -0.2 0.1]]
+        Vq = [gq[1] * Xq[1], gq[2] * Xq[2]]
+        @test push_forward_tangent(Gq, gq, Xq) ≈ Vq
+        @test pull_back_tangent(Gq, gq, Vq) ≈ Xq
+        # in the default array representation, SO(3) keeps tangent vectors in its Lie algebra
+        Pa = SpecialOrthogonalGroup(3)^2
+        ga = cat([0.0 -1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0], [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]; dims = 3)
+        Xa = cat([0.0 -0.3 0.2; 0.3 0.0 -0.1; -0.2 0.1 0.0], zeros(3, 3); dims = 3)
+        @test push_forward_tangent!(Pa, zeros(3, 3, 2), ga, Xa) == Xa
+        @test pull_back_tangent!(Pa, zeros(3, 3, 2), ga, Xa) == Xa
+    end
     @testset "Element-wise functions read one factor at a time" begin
         H = SpecialOrthogonalGroup(3)
         PH = H^2

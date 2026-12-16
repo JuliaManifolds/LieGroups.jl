@@ -178,7 +178,7 @@ end
     G ⋉ H
     ⋉(G, H)
 
-For two [`LieGroups`](@ref) `G`, `H`, generate the [`LeftSemidirectProductLieGroup`](@ref)`(G, H)`,
+For two [`LieGroup`](@ref)s `G`, `H`, generate the [`LeftSemidirectProductLieGroup`](@ref)`(G, H)`,
 where the corresponding [`default_left_action`](@ref)`(G, H)` and [`ActionActsOnRight`](@ref) are used.
 """
 function ⋉(G::LieGroup, H::LieGroup)
@@ -189,7 +189,7 @@ end
     H ⋊ G
     ⋊(H, G)
 
-For two [`LieGroups`](@ref) `H`, `G`, generate the [`RightSemidirectProductLieGroup`](@ref)`(H, G)`,
+For two [`LieGroup`](@ref)s `H`, `G`, generate the [`RightSemidirectProductLieGroup`](@ref)`(H, G)`,
 where the corresponding [`default_right_action`](@ref)`(H, G)` and [`ActionActsOnRight`](@ref) are used.
 """
 function ⋊(H::LieGroup, G::LieGroup)

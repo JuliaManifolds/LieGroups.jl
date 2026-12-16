@@ -32,12 +32,21 @@ using LieGroups, Test, ManifoldsBase, Random, RecursiveArrayTools, LinearAlgebra
         ],
     )
     @test LieGroups.submanifold_components(G, Identity(G)) === (Identity{AdditionGroupOperation}(), Identity{AdditionGroupOperation}())
+    @test (@inferred identity_element(G, typeof(g))) == ArrayPartition([0.0, 0.0], [0.0, 0.0])
     expectations = Dict(
-        :repr => "ProductLieGroup(Euclidean(2; field=ℝ) × Euclidean(2; field=ℝ), AdditionGroupOperation() × AdditionGroupOperation())",
+        :repr => "ProductLieGroup(TranslationGroup(2; field=ℝ), TranslationGroup(2; field=ℝ))",
         # both factors are flat and Abelian, so the Jacobian of exp is the identity
         :jacobian_exp => Matrix{Float64}(LinearAlgebra.I, 4, 4),
     )
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    @testset "Identity in the in-place functions" begin
+        # the identity of a translation group is zero: c_e(h) = h, c_g(e) = e, exp_e(X) = X, log_e(h) = h
+        e = Identity(G)
+        @test conjugate!(G, zero(g), e, h) == h
+        @test conjugate!(G, copy(g), g, e) == zero(g)
+        @test exp!(G, zero(g), e, X) == X
+        @test log!(G, zero(X), e, h) == h
+    end
     @testset "jacobian_exp is block-diagonal over the factors" begin
         B = DefaultLieAlgebraOrthogonalBasis()
         # a product with curvature: SO(3) × SE(2) (right variant)
@@ -62,9 +71,33 @@ using LieGroups, Test, ManifoldsBase, Random, RecursiveArrayTools, LinearAlgebra
         jacobian_exp!(Gc, Jc2, Xt, B)
         @test isapprox(Jc, Jc2)
     end
+    @testset "is_flat and injectivity_radius from the factors" begin
+        # flat exactly when every factor is: SE(2) is flat, SE(3) is not
+        @test is_flat(SpecialEuclideanGroup(2) × SpecialEuclideanGroup(2))
+        @test !is_flat(SpecialEuclideanGroup(2) × SpecialEuclideanGroup(3))
+        # the exponential of each Heisenberg group is a diffeomorphism
+        @test injectivity_radius(HeisenbergGroup(1) × HeisenbergGroup(2)) == Inf
+    end
+    @testset "show of a nested product" begin
+        H = ProductLieGroup(TranslationGroup(2), SpecialOrthogonalGroup(2) × TranslationGroup(3))
+        @test repr(H) == "ProductLieGroup(TranslationGroup(2; field=ℝ), ProductLieGroup(SpecialOrthogonalGroup(2), TranslationGroup(3; field=ℝ)))"
+    end
+    @testset "push forward and pull back per component" begin
+        # SO(2) keeps tangent vectors in its Lie algebra, GL(2) represents them at g as gX
+        Gm = SpecialOrthogonalGroup(2) × GeneralLinearGroup(2)
+        gm = ArrayPartition([0.0 -1.0; 1.0 0.0], [2.0 1.0; 0.0 1.0])
+        Xm = ArrayPartition([0.0 -0.3; 0.3 0.0], [0.1 -0.3; 0.2 0.4])
+        Vm = ArrayPartition([0.0 -0.3; 0.3 0.0], [2.0 1.0; 0.0 1.0] * [0.1 -0.3; 0.2 0.4])
+        @test push_forward_tangent(Gm, gm, Xm) ≈ Vm
+        @test pull_back_tangent(Gm, gm, Vm) ≈ Xm
+    end
     @testset "A small additional size check" begin
         @test ManifoldsBase.check_size(G, Identity(G)) === nothing
         @test ManifoldsBase.check_size(G, Identity(G), X) === nothing
+        @test ManifoldsBase.check_size(G, Identity(MatrixMultiplicationGroupOperation())) isa DomainError
+    end
+    @testset "The product constructor is inferred" begin
+        @test manifold_dimension(@inferred ProductLieGroup(TranslationGroup(3), TranslationGroup(1))) == 4
     end
     @testset "Product Operation generators" begin
         G = LieGroups.Test.DummyLieGroup()

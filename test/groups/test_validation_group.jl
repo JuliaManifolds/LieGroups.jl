@@ -126,4 +126,10 @@ using LieGroups, Random, Test, ManifoldsBase
         @test_throws DomainError isapprox(VG, e2, g1)
         @test_throws DomainError isapprox(VG, g1, e2)
     end
+    @testset "is_flat and injectivity_radius passthrough" begin
+        # SE(2) is flat, SE(3) is not, the Heisenberg exponential is a diffeomorphism
+        @test is_flat(ValidationLieGroup(SpecialEuclideanGroup(2)))
+        @test !is_flat(ValidationLieGroup(SpecialEuclideanGroup(3)))
+        @test injectivity_radius(ValidationLieGroup(HeisenbergGroup(1))) == Inf
+    end
 end

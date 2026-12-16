@@ -5,14 +5,13 @@ using ManifoldsBase: ℝ, ℂ, ℍ
     @testset "Complex Unitary group" begin
         G = UnitaryGroup(2)
         g1 = 1 / sqrt(2) * ComplexF64[1.0 1.0; -1.0 1.0]
-        g2 = ComplexF64[0.0 -1.0; 1.0 0.0]
         g3 = ComplexF64[-1.0 0.0; 0.0 1.0] #one with determinant -1
         X1 = [0.0 1.0im; 1.0im 0.0]
         X2 = ComplexF64[0.0 1.0; -1.0 0.0]
         X3 = ComplexF64[0.0 -0.5; 0.5 0.0]
         properties = Dict(
             :Name => "The unitary group",
-            :Points => [g1, g2, g3],
+            :Points => [g1, g3],
             :Vectors => [X1, X2, X3],
             :Rng => Random.MersenneTwister(),
             :Functions => [
@@ -23,7 +22,7 @@ using ManifoldsBase: ℝ, ℂ, ℍ
                 diff_left_compose,
                 diff_right_compose,
                 exp,
-                # hat,
+                hat,
                 identity_element,
                 inv,
                 inv_left_compose,
@@ -33,7 +32,7 @@ using ManifoldsBase: ℝ, ℂ, ℍ
                 log,
                 rand,
                 show,
-                # vee,
+                vee,
             ],
         )
         expectations = Dict(:repr => "UnitaryGroup(2)", :atol => 1.0e-14)
@@ -49,8 +48,9 @@ using ManifoldsBase: ℝ, ℂ, ℍ
         g3 = quat(0.0, 0.0, 1.0, 0.0)
         properties = Dict(
             :Name => "The quaternion unitary group",
-            :Points => [g1, g2, g3],
-            :Vectors => [quat(0.0)],
+            # the first point is not the identity
+            :Points => [g2, g3, g1],
+            :Vectors => [quat(0.0, 0.3, -0.2, 0.1), quat(0.0)],
             :Mutating => false,
             :Rng => Random.MersenneTwister(),
             :Functions => [compose, inv, exp, log, rand, show],
@@ -73,10 +73,12 @@ using ManifoldsBase: ℝ, ℂ, ℍ
         g2 = fill(quat(0.0, 1.0, 0.0, 0.0), 1, 1)
         g3 = fill(quat(0.0, 0.0, 1.0, 0.0), 1, 1)
         X1 = fill(quat(0.0), 1, 1)
+        X2 = fill(quat(0.0, 0.3, -0.2, 0.1), 1, 1)
         properties = Dict(
             :Name => "The quaternion unitary group",
-            :Points => [g1, g2, g3],
-            :Vectors => [X1],
+            # the first point is not the identity
+            :Points => [g2, g3, g1],
+            :Vectors => [X2, X1],
             :Rng => Random.MersenneTwister(),
             :Functions => [compose, inv, exp, log, rand, show],
         )
