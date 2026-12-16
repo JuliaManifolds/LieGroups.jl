@@ -1,5 +1,5 @@
 """
-    SymplecticGroup{T}
+    SymplecticGroup{𝔽,T}
 
 The manifold of [real symplectic matrices](@extref `Manifolds.SymplecticMatrices`),
 of size ``2n×2n`` for some ``n∈ℕ`` is given by
@@ -21,6 +21,14 @@ $(_math(:sp))(2n, ℝ) = $(_tex(:SetDef, "X ∈ ℝ^{2n×2n}", "X^+ = -X", "big"
 where ``⋅^+`` denotes the [`symplectic_inverse`](@extref `Manifolds.symplectic_inverse`).
 
 See [BendokatZimmermann:2021; Section 2](@cite) for more information.
+
+# Constructor
+
+    SymplecticGroup(m::Int, field::AbstractNumbers=ℝ; kwargs...)
+
+Generate the symplectic group of ``m×m`` matrices, where the size ``m = 2n`` has to be even,
+so for example `SymplecticGroup(4)` is ``$(_math(:Sp))(4, ℝ)``.
+All keyword arguments in `kwargs...` are passed on to [`SymplecticMatrices`](@extref `Manifolds.SymplecticMatrices`).
 """
 const SymplecticGroup{𝔽, T} = LieGroup{
     𝔽, MatrixMultiplicationGroupOperation, SymplecticMatrices{𝔽, T},

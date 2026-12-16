@@ -88,6 +88,9 @@ include("jacobian_exp_series_reference.jl")
             g = SpecialEuclideanMatrixPoint(NaN .* g1)
             LieGroups.init_constants!(G2f, g)
             @test g.value[3, :] == [0, 0, 1]
+            # hat! also sets the last row of a matrix that held other values
+            𝔤 = LieAlgebra(G2f)
+            @test hat!(𝔤, ones(3, 3), [0.1, 1.0, 2.0]) == hat(𝔤, [0.1, 1.0, 2.0])
         end
         #
         # Right variant – exchange product cases

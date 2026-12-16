@@ -322,6 +322,13 @@ function identity_element!(
     return e
 end
 
+# the inner product is the sum of those of the copies of the factor
+function ManifoldsBase.injectivity_radius(
+        PoG::LieGroup{𝔽, Op, M}
+    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
+    return injectivity_radius(LieGroup(PoG.manifold.manifold, PoG.op.op))
+end
+
 function ManifoldsBase.inner(
         Po𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, X, Y
     ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
@@ -364,6 +371,13 @@ function Manifolds.inv!(
         inv!(G, ManifoldsBase._write(PM, rep_size, h, i), e_g)
     end
     return h
+end
+
+# the inner product is the sum of those of the copies of the factor
+function ManifoldsBase.is_flat(
+        PoG::LieGroup{𝔽, Op, M}
+    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
+    return is_flat(LieGroup(PoG.manifold.manifold, PoG.op.op))
 end
 
 function lie_bracket!(
@@ -424,6 +438,40 @@ function ManifoldsBase.log!(
         )
     end
     return X
+end
+
+function pull_back_tangent!(
+        PoG::LieGroup{𝔽, Op, M}, Y, g, X; kwargs...
+    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
+    PM = PoG.manifold
+    rep_size = representation_size(PM.manifold)
+    G = LieGroup(PM.manifold, PoG.op.op)
+    for i in ManifoldsBase.get_iterator(PM)
+        pull_back_tangent!(
+            G,
+            ManifoldsBase._write(PM, rep_size, Y, i),
+            ManifoldsBase._read(PM, rep_size, g, i),
+            ManifoldsBase._read(PM, rep_size, X, i),
+        )
+    end
+    return Y
+end
+
+function push_forward_tangent!(
+        PoG::LieGroup{𝔽, Op, M}, Y, g, X; kwargs...
+    ) where {𝔽, Op <: PowerGroupOperation, M <: ManifoldsBase.AbstractPowerManifold}
+    PM = PoG.manifold
+    rep_size = representation_size(PM.manifold)
+    G = LieGroup(PM.manifold, PoG.op.op)
+    for i in ManifoldsBase.get_iterator(PM)
+        push_forward_tangent!(
+            G,
+            ManifoldsBase._write(PM, rep_size, Y, i),
+            ManifoldsBase._read(PM, rep_size, g, i),
+            ManifoldsBase._read(PM, rep_size, X, i),
+        )
+    end
+    return Y
 end
 
 function Base.show(

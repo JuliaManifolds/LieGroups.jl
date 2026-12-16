@@ -1,14 +1,14 @@
 """
     UnitaryGroup{𝔽, T}
 
-The special orthogonal group ``$(_math(:U))(n)`` is the Lie group consisting of the [`MatrixMultiplicationGroupOperation`](@ref) on the
-manifold of rotations [`UnitaryMatrices`](@extref `Manifolds.GeneralUnitaryMatrices`) with absolute value of the determinant equal to one.
+The unitary group ``$(_math(:U))(n)`` is the Lie group consisting of the [`MatrixMultiplicationGroupOperation`](@ref) on the
+manifold of unitary matrices [`UnitaryMatrices`](@extref `Manifolds.GeneralUnitaryMatrices`) with absolute value of the determinant equal to one.
 
 # Constructor
     UnitaryGroup(n::Int, 𝔽::AbstractNumbers=ℂ; kwargs...)
 
 Generate unitary group ``$(_math(:U))(n)``.
-All keyword arguments in `kwargs...` are passed on to [`Rotations`](@extref `Manifolds.Rotations`) as well.
+All keyword arguments in `kwargs...` are passed on to [`UnitaryMatrices`](@extref `Manifolds.GeneralUnitaryMatrices`) as well.
 """
 const UnitaryGroup{𝔽, T} = LieGroup{
     𝔽, MatrixMultiplicationGroupOperation, UnitaryMatrices{𝔽, T},
@@ -123,7 +123,7 @@ const CommonUnitarySubGroup{𝔽, T} = LieGroup{
 
 #
 #
-# A common type for all 4 groups: O, SO, SU, U, because they share quite some implementations
+# A common type for the Lie algebras of all 4 groups: O, SO, SU, U
 # Stored in this, since this is the most generic case
 #
 """

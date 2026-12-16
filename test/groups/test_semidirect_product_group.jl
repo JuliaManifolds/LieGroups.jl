@@ -16,7 +16,7 @@ using LieGroups, Test, ManifoldsBase, RecursiveArrayTools
             :Functions => fcts,
         )
         expectations = Dict(
-            :repr => "LeftSemidirectProductLieGroup($(G1), $(G2), LeftGroupOperationAction())",
+            :repr => "LeftSemidirectProductLieGroup($(G1), $(G2), LeftGroupOperationAction(); action_on=ActionActsOnLeft())",
         )
         LieGroups.Test.test_lie_group(Gl, properties, expectations)
 
@@ -27,9 +27,11 @@ using LieGroups, Test, ManifoldsBase, RecursiveArrayTools
             :Functions => fcts,
         )
         expectations = Dict(
-            :repr => "RightSemidirectProductLieGroup($(G1), $(G2), RightGroupOperationAction())",
+            :repr => "RightSemidirectProductLieGroup($(G1), $(G2), RightGroupOperationAction(); action_on=ActionActsOnRight())",
         )
         LieGroups.Test.test_lie_group(Gr, properties, expectations)
+        Gr2 = RightSemidirectProductLieGroup(G1, G2, RightGroupOperationAction(); action_on = ActionActsOnLeft())
+        @test repr(Gr2) == "RightSemidirectProductLieGroup($(G1), $(G2), RightGroupOperationAction(); action_on=ActionActsOnLeft())"
     end
     @testset "Interaction of semidirect and product" begin
         # Make sure the inner product manifold stays “nested” and does not collapse to a 4-product manifold

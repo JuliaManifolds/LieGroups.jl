@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * [DocumenterCodeBlocks.jl](https://fredrikekre.github.io/DocumenterCodeBlocks.jl/stable/) plugin added to the documentation
 * [DocumenterLandingPage.jl](https://csvance.github.io/DocumenterLandingPage.jl/) enhances the start page with a short teaser for the package now.
+* `GeneralLinearGroup(n, field)` with the field as second positional argument.
+* `push_forward_tangent` and `pull_back_tangent` for `ProductLieGroup` and `PowerLieGroup`.
+* `is_flat` and `injectivity_radius` for `ProductLieGroup`, `PowerLieGroup`, and `ValidationLieGroup`, computed from the factors or the wrapped Lie group.
 * `push_forward_tangent` and `pull_back_tangent` for `OrthogonalGroup`, `UnitaryGroup` and `SpecialUnitaryGroup`.
 
 ### Fixed
@@ -28,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `G^(args...)` of a Lie group `G` now also works for tuples of integers.
 * `diff_left_compose!` and `diff_right_compose!` on a `PowerLieGroup` pass the identity of the single Lie group at the `Identity`.
 * `show` of a `PowerLieGroup` fixed.
+* `exp`, `exp!`, and `log!` on the `HeisenbergGroup` accept the `Identity` as a point.
+* `exp!` and `log!` on the `HeisenbergGroup` are correct when the output shares memory with an input.
+* `hat!` and `get_vector!` on the Lie algebra of the `SpecialEuclideanGroup` set the last row of the matrix to zero.
+* `show` of a semidirect product Lie group prints its `action_on` keyword.
+* `conjugate!`, `exp!`, and `log!` on a `ProductLieGroup` accept the `Identity` as a group element.
+* `show` of a `ProductLieGroup` prints its factor Lie groups.
+* `check_size` on a `ProductLieGroup` returns a `DomainError` for the `Identity` of another group operation.
 * `exp` on `OrthogonalGroup(2)` and `SpecialOrthogonalGroup(2)` for static matrices fixed to the formula used in the default implementation.
 * `log` on `OrthogonalGroup(3)` throws a `DomainError` for a matrix with negative determinant.
 * `log` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` fixed for rotation angles close to π.

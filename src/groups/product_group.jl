@@ -61,20 +61,19 @@ end
 """
     ProductLieGroup(G1, G2, ..., Gn)
 
-Return the [`LieGroup`](@ref) of the product of Lie groups `G1`, `G2`, up to `Gn`
-and all following Lie groups.
-This can be considered as a vector of Lie group, where the vector is always
-of the same length as the number of provided Lie Groups.
+Return the [`LieGroup`](@ref) of the product of the Lie groups `G1`, `G2`, up to `Gn`.
+This can be considered as a vector of Lie groups, where the vector is always
+of the same length as the number of provided Lie groups.
 
 If none of the Lie groups are product Lie groups themselves,
 this is equivalent to `G1 × G2 × ... × Gn`.
 
-For an example illustrating the differences see [`x`](@ref LinearAlgebra.cross(::LieGroup...)`(::LieGroup...)`.
+For an example illustrating the differences see [`×`](@ref LinearAlgebra.cross(::LieGroup...))`(::LieGroup...)`.
 """
 function ProductLieGroup(lie_groups::LieGroup...)
     return LieGroup(
-        ProductManifold([L.manifold for L in lie_groups]...),
-        ProductGroupOperation([L.op for L in lie_groups]...)
+        ProductManifold(map(L -> L.manifold, lie_groups)...),
+        ProductGroupOperation(map(L -> L.op, lie_groups)...)
     )
 end
 # Do not “wrap twice”
@@ -113,9 +112,16 @@ function ManifoldsBase.check_size(
     return ManifoldsBase.check_size(PrG.manifold, g)
 end
 function ManifoldsBase.check_size(
-        ::LieGroup{𝔽, Op, M}, ::Identity
+        ::LieGroup{𝔽, Op, M}, ::Identity{Op}
     ) where {𝔽, Op <: AbstractProductGroupOperation, M <: ProductManifold}
     return nothing
+end
+function ManifoldsBase.check_size(
+        PrG::LieGroup{𝔽, Op, M}, e::Identity
+    ) where {𝔽, Op <: AbstractProductGroupOperation, M <: ProductManifold}
+    return DomainError(
+        "The Identity $e is not the identity of the group, expected $(Identity(PrG.op))."
+    )
 end
 function ManifoldsBase.check_size(
         PrG::LieGroup{𝔽, Op, M}, g, X
@@ -136,8 +142,8 @@ function conjugate!(
         conjugate!,
         map(LieGroup, PrM.manifolds, PrG.op.operations),
         submanifold_components(PrM, k),
-        submanifold_components(PrM, g),
-        submanifold_components(PrM, h),
+        submanifold_components(PrG, g),
+        submanifold_components(PrG, h),
     )
     return k
 end
@@ -147,7 +153,7 @@ end
     G × H
     G1 × G2 × G3 × ...
 
-Return the [`ProductLieGroup`](@ref) For two [`LieGroups`](@ref) `G` and `H`.
+Return the [`ProductLieGroup`](@ref) for two [`LieGroup`](@ref)s `G` and `H`.
 
 For the case that one of them is a product Lie group already,
 the other one is appended or prepended, depending on which one is the product;
@@ -157,7 +163,7 @@ In order to build a [`ProductLieGroup`](@ref) that does not “splat” its argu
 or in other words to obtain “nested” products,
 use [`ProductLieGroup`](@ref)`(G1, G2, G3, ...)`.
 
-# Example.
+# Example
 
 For
 ```
@@ -180,10 +186,10 @@ H = ProductLieGroup(G1, G2 × G3)
 
 !!! note "Technical detail"
     Since for the first, single Lie group, the order should be irrelevant, it means
-    in practice that `×` behaves slightly different than `ProductLieGroup` in that it “splats” its arguments.
+    in practice that `×` behaves slightly differently from `ProductLieGroup` in that it “splats” its arguments.
     `G` is equivalent to calling
-    `ProductLieGroup(G1, G2) × G3` or ` G1 × ProductLieGroup(G2, G3)`.
-    Both, as `G` would consist of vectors of length 3.
+    `ProductLieGroup(G1, G2) × G3` or `G1 × ProductLieGroup(G2, G3)`.
+    Both consist of vectors of length 3, as `G` does.
     These are different from both
     `ProductLieGroup(ProductLieGroup(G1, G2), G3)` and `ProductLieGroup(G1, ProductLieGroup(G2, G3))`,
     which are both vectors of length 2, where the first has a vector of length 2 in its first component,
@@ -276,7 +282,7 @@ function ManifoldsBase.exp!(
     ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
     PrM = PrG.manifold
     map(
-        (M, h, X) -> exp!(M, h, X), # introduce a function with “hard coded” t
+        exp!,
         map(LieGroup, PrM.manifolds, PrG.op.operations),
         submanifold_components(PrM, h),
         submanifold_components(PrM, X),
@@ -289,10 +295,10 @@ function ManifoldsBase.exp!(
     ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
     PrM = PrG.manifold
     map(
-        (M, h, g, X) -> exp!(M, h, g, X), # introduce a function with “hard coded” t
+        exp!,
         map(LieGroup, PrM.manifolds, PrG.op.operations),
         submanifold_components(PrM, h),
-        submanifold_components(PrM, g),
+        submanifold_components(PrG, g),
         submanifold_components(PrM, X),
     )
     return h
@@ -305,7 +311,7 @@ _doc_jacobian_exp_product = raw"""
 Compute the Jacobian of the Lie group exponential in a basis of the Lie algebra on a
 [`ProductLieGroup`](@ref).
 
-Since on a (direct) product ``G = G_1 × ⋯ × G_n`` the exponential map acts componentwise
+Since on a (direct) product ``G = G_1 × ⋯ × G_n`` the Lie group exponential function acts componentwise
 and the basis of the [`LieAlgebra`](@ref) is the concatenation of the bases of the factors,
 the Jacobian is block-diagonal with the [`jacobian_exp`](@ref) of the factors on its
 diagonal,
@@ -370,6 +376,14 @@ function identity_element!(
     return e
 end
 
+# the inner product is the sum of those of the factors, so the smallest radius counts
+function ManifoldsBase.injectivity_radius(
+        PrG::LieGroup{𝔽, Op, M}
+    ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
+    PrM = PrG.manifold
+    return minimum(map(injectivity_radius, map(LieGroup, PrM.manifolds, PrG.op.operations)))
+end
+
 function ManifoldsBase.inner(
         Pr𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, X, Y
     ) where {𝔽, Op <: AbstractProductGroupOperation, M <: ProductManifold}
@@ -410,6 +424,14 @@ function Manifolds.inv!(
     return h
 end
 
+# the inner product is the sum of those of the factors, so it is flat if all factors are
+function ManifoldsBase.is_flat(
+        PrG::LieGroup{𝔽, Op, M}
+    ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
+    PrM = PrG.manifold
+    return all(is_flat, map(LieGroup, PrM.manifolds, PrG.op.operations))
+end
+
 function lie_bracket!(
         PrA::LieAlgebra{𝔽, Op, <:LieGroup{𝔽, Op, M}}, Z, X, Y
     ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
@@ -444,8 +466,8 @@ function ManifoldsBase.log!(
         log!,
         map(LieGroup, PrM.manifolds, PrG.op.operations),
         submanifold_components(PrM, X),
-        submanifold_components(PrM, g),
-        submanifold_components(PrM, h),
+        submanifold_components(PrG, g),
+        submanifold_components(PrG, h),
     )
     return X
 end
@@ -463,12 +485,39 @@ function ManifoldsBase.log!(
     return X
 end
 
+function pull_back_tangent!(
+        PrG::LieGroup{𝔽, Op, M}, Y, g, X; kwargs...
+    ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
+    PrM = PrG.manifold
+    map(
+        pull_back_tangent!,
+        map(LieGroup, PrM.manifolds, PrG.op.operations),
+        submanifold_components(PrM, Y),
+        submanifold_components(PrG, g),
+        submanifold_components(PrM, X),
+    )
+    return Y
+end
+
+function push_forward_tangent!(
+        PrG::LieGroup{𝔽, Op, M}, Y, g, X; kwargs...
+    ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
+    PrM = PrG.manifold
+    map(
+        push_forward_tangent!,
+        map(LieGroup, PrM.manifolds, PrG.op.operations),
+        submanifold_components(PrM, Y),
+        submanifold_components(PrG, g),
+        submanifold_components(PrM, X),
+    )
+    return Y
+end
+
 function Base.show(
         io::IO, G::LieGroup{𝔽, Op, M}
     ) where {𝔽, Op <: ProductGroupOperation, M <: ProductManifold}
-    PrM = G.manifold.manifolds
-    ops = G.op.operations
-    return print(io, "ProductLieGroup($(join(PrM, " × ")), $(join(ops, " × ")))")
+    factors = map(LieGroup, G.manifold.manifolds, G.op.operations)
+    return print(io, "ProductLieGroup($(join(factors, ", ")))")
 end
 
 function get_coordinates_lie!(

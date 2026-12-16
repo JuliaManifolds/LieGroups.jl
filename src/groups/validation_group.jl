@@ -423,6 +423,8 @@ function identity_element!(G::ValidationLieGroup, g; kwargs...)
     return g
 end
 
+ManifoldsBase.injectivity_radius(G::ValidationLieGroup) = injectivity_radius(G.lie_group)
+
 function Base.inv(G::ValidationLieGroup, g; kwargs...)
     is_point(G, g; within = inv, context = (:Input,), kwargs...)
     h = inv(G.lie_group, unwrap_validation(g))
@@ -483,6 +485,8 @@ function inv_right_compose!(G::ValidationLieGroup, k, g, h; kwargs...)
     is_point(G, k; within = inv_right_compose, context = (:Output,), kwargs...)
     return k
 end
+
+ManifoldsBase.is_flat(G::ValidationLieGroup) = is_flat(G.lie_group)
 
 is_identity(G::ValidationLieGroup, g) = is_identity(G.lie_group, unwrap_validation(g))
 function is_identity(
