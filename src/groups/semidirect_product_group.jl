@@ -72,7 +72,7 @@ end
     spgo.operations[i]
 
 """
-    RightSemidirectProductGroupOperation{O1,O2,A} <: SemidirectProductGroupOperation{O1,O2,A}
+    RightSemidirectProductGroupOperation{O1,O2,A,AO} <: SemidirectProductGroupOperation{O1,O2,A,AO}
 
 A struct to model a right semidirect Lie group product.
 
@@ -95,7 +95,7 @@ See [HilgertNeeb:2012; Definition 9.2.22](@cite), first definition for more deta
     RightSemidirectProductGroupOperation(
         op1::AbstractGroupOperation,
         op2::AbstractGroupOperation,
-        action::AbstractGroupActionType
+        action::AbstractGroupActionType,
         action_on::AbstractActionActsOnType=ActionActsOnRight()
     )
 
@@ -109,7 +109,7 @@ See [HilgertNeeb:2012; Definition 9.2.22](@cite), first definition for more deta
 !!! note "A note on left/right"
     The “right” in the right semidirect product refers to the side, where the “pure” group operation takes place
     The “left/right” for the action refers to the type of group action used
-    The “left/right” to act on refers to the left or right element in the second component, the action is applied to, see e.g. the explanation in [`ActionActsOnLeft`](@ref)
+    The “left/right” to act on refers to the left or right element in the first component, the action is applied to, see e.g. the explanation in [`ActionActsOnLeft`](@ref)
 """
 struct RightSemidirectProductGroupOperation{
         O1 <: AbstractGroupOperation, O2 <: AbstractGroupOperation, A <: AbstractGroupActionType, AO <: AbstractActionActsOnType,
@@ -128,7 +128,7 @@ end
 
 """
     LeftSemidirectProductLieGroup(
-        N::LieGroup, H::LieGroup, action::AbstractGroupActionType=default_left_action(N, H);
+        G::LieGroup, H::LieGroup, action::AbstractGroupActionType=default_left_action(G, H);
         action_on::AbstractActionActsOnType=ActionActsOnLeft()
     )
 
@@ -137,7 +137,7 @@ using the [`LeftSemidirectProductGroupOperation`](@ref) as group operation defin
 See [HilgertNeeb:2012; Definition 9.2.22](@cite), second definition, for more details.
 
 The short form [`G ⋉ H`](@ref ⋉(L1::LieGroup, L2::LieGroup)) can be used if the
-corresponding [`default_left_action(G,H)`](@ref default_left_action) as well as the [`ActionActsOnLeft`](@ref)
+corresponding [`default_left_action(G,H)`](@ref default_left_action) as well as the [`ActionActsOnRight`](@ref)
 are the ones you want to use.
 """
 function LeftSemidirectProductLieGroup(
@@ -152,7 +152,7 @@ end
 
 """
     RightSemidirectProductLieGroup(
-        N::LieGroup, H::LieGroup, action::AbstractGroupActionType=default_right_action(N,H);
+        H::LieGroup, G::LieGroup, action::AbstractGroupActionType=default_right_action(H, G);
         action_on::AbstractActionActsOnType=ActionActsOnRight()
     )
 
@@ -234,7 +234,7 @@ end
 #
 # Functions
 # ------------------------------------------------------------------------------------------
-# For every function we to the following order of the 8 cases
+# For every function we use the following order of the 8 cases
 # 1. Left semidirect, left action, act on left
 # 2. Left semidirect, left action, act on right
 # 3. Left semidirect, right action, act on left
@@ -276,7 +276,7 @@ compose(
 # 3. Left semidirect, right action, act on left
 # 7. Right semidirect, right action, act on left
 """
-    compose(L::LieGroup{𝔽,SemidirectProductGroupOperation{⋄,⋆,<:AbstractRightGroupActionType,ActionActsOnLeft}}, g, h)
+    compose(L::LieGroup{𝔽,<:SemidirectProductGroupOperation{⋆,⋄,<:AbstractRightGroupActionType,ActionActsOnLeft}}, g, h)
 
 $(_doc_semidirect_sub_groups) Let ``τ`` denote a right group action. It here acts on the left.
 
@@ -355,7 +355,7 @@ compose(
 # 4 Left semidirect, right action, act on right
 # 8. Right semidirect, right action, act on right
 @doc """
-    compose(L::LieGroup{𝔽,LeftSemidirectProductGroupOperation{⋆,⋄,<:AbstractRightGroupActionType,ActionActsOnRight}}, g, h)
+    compose(L::LieGroup{𝔽,<:SemidirectProductGroupOperation{⋆,⋄,<:AbstractRightGroupActionType,ActionActsOnRight}}, g, h)
 
 $(_doc_semidirect_sub_groups) Let ``τ`` denote a right group action. It here acts on the right.
 
@@ -440,6 +440,8 @@ function get_vector_lie!(
     map(ts) do t
         return get_vector_lie!(t..., B)
     end
+    # entries outside the components, like the last row on SE(n), are constant
+    init_constants!(Pr𝔤, X)
     return X
 end
 
@@ -454,7 +456,7 @@ $(_doc_semidirect_sub_groups)
 Let ``σ`` denote a left group action (`<:AbstractLeftGroupActionType`) and ``τ`` a right group action (`<:AbstractRightGroupActionType`).  
 Let `AO` be the type indicating whether the action is applied on the left (`ActionActsOnLeft`) or right (`ActionActsOnRight`).
 
-The formulas for the inverse depend on whether the action act on the left or on the right as follows:
+The formulas for the inverse depend on whether the action acts on the left or on the right as follows:
 
 **Left semidirect product (`LeftSemidirectProductGroupOperation`)**:
 - Acting on the left (`AO <: ActionActsOnLeft`):
@@ -591,12 +593,12 @@ function Base.show(
     ) where {𝔽}
     G, H = LieGroup.(SDPG.manifold.manifolds, SDPG.op.operations)
     at = SDPG.op.action_type
-    return print(io, "LeftSemidirectProductLieGroup($G, $H, $at)")
+    return print(io, "LeftSemidirectProductLieGroup($G, $H, $at; action_on=$(SDPG.op.action_on))")
 end
 function Base.show(
         io::IO, SDPG::LieGroup{𝔽, <:RightSemidirectProductGroupOperation, <:ProductManifold}
     ) where {𝔽}
     G, H = LieGroup.(SDPG.manifold.manifolds, SDPG.op.operations)
     at = SDPG.op.action_type
-    return print(io, "RightSemidirectProductLieGroup($G, $H, $at)")
+    return print(io, "RightSemidirectProductLieGroup($G, $H, $at; action_on=$(SDPG.op.action_on))")
 end

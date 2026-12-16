@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of a `PowerLieGroup` fixed.
 * `exp`, `exp!`, and `log!` on the `HeisenbergGroup` accept the `Identity` as a point.
 * `exp!` and `log!` on the `HeisenbergGroup` are correct when the output shares memory with an input.
+* `hat!` and `get_vector!` on the Lie algebra of the `SpecialEuclideanGroup` set the last row of the matrix to zero.
+* `show` of a semidirect product Lie group prints its `action_on` keyword.
 
 ## [0.1.12] 2026-08-24
 
