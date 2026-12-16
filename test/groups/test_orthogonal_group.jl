@@ -34,10 +34,7 @@ using StaticArrays
         Xs = SA[0.0 2.0; -2.0 0.0]
         qs = exp(G, ps, Xs)
 
-        q_ref = SA[
-            -0.9513631281258474 0.30807174236304485
-            -0.30807174236304485 -0.9513631281258474
-        ]
+        q_ref = SA[cos(2.0) sin(2.0); -sin(2.0) cos(2.0)]
         @test qs isa SMatrix{2, 2, Float64}
         @test qs === q_ref
 
@@ -47,10 +44,7 @@ using StaticArrays
 
         qs = ManifoldsBase.exp_fused(G, ps, Xs, 1.5)
         @test qs isa SMatrix{2, 2, Float64}
-        @test qs === SA[
-            -0.45266185729235203 -0.8916822544789362
-            0.8916822544789362 -0.45266185729235203
-        ]
+        @test qs === SA[cos(3.0) sin(3.0); -sin(3.0) cos(3.0)]
 
         @test get_coordinates(G, ps, Xs, DefaultLieAlgebraOrthogonalBasis()) isa SVector{1}
         @test get_vector(G, ps, SA[1.0], DefaultLieAlgebraOrthogonalBasis()) ===
@@ -78,6 +72,8 @@ using StaticArrays
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
     @testset "O(3) special cases" begin
         @test is_identity(H, exp(H, zeros(3, 3)))
+        @test_throws DomainError log(H, [-1.0 0.0 0.0; 0.0 -1.0 0.0; 0.0 0.0 -1.0])
+        @test_throws DomainError log(H, [0.0 1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0])
     end
 
     @testset "StaticArrays specializations for O(3)" begin

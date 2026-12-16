@@ -188,8 +188,8 @@ function ManifoldsBase.exp(
         p::SMatrix,
         X::SMatrix{2, 2, T},
     ) where {T}
-    # Use the default orthogonal basis and not vee
-    θ = X[2] * sqrt(T(2))
+    # the rotation angle of X, as in exp! above
+    θ = (X[2, 1] - X[1, 2]) / 2
     sinθ, cosθ = sincos(θ)
     return p * SA[cosθ -sinθ; sinθ cosθ]
 end
@@ -197,7 +197,7 @@ function ManifoldsBase.exp(
         G::CommonUnitarySubGroup{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{2}}},
         X::SMatrix{2, 2, T},
     ) where {T}
-    θ = X[2] * sqrt(T(2))
+    θ = (X[2, 1] - X[1, 2]) / 2
     sinθ, cosθ = sincos(θ)
     return SA[cosθ -sinθ; sinθ cosθ]
 end
@@ -511,7 +511,7 @@ This result can be computed in-place of `X`
 
 Note the logarithmic map is only locally around the identity uniquely determined.
 Especially, since ``$(_math(:O))(3)`` consists of two disjoint connected components and the exponential map is smooth,
-for any ``g`` in the other component, the logarithmic map is defined, but not the inverse of the exponential map.
+the logarithm is not defined for any ``g`` in the other component and a `DomainError` is thrown.
 """
 
 @doc "$(_doc_log_O3_id)"
@@ -533,6 +533,7 @@ For details, see [GallierXu:2002; Section 3](@cite).
 This result can be computed in-place of `X`
 
 Note the logarithmic map is only locally around the identity uniquely determined.
+For ``g`` with negative determinant, which lies in the other connected component of ``$(_math(:O))(4)``, a `DomainError` is thrown.
 """
 
 @doc "$(_doc_log_O4_id)"
@@ -574,6 +575,12 @@ function ManifoldsBase.log!(
         X::AbstractMatrix,
         q::AbstractMatrix,
     )
+    # the determinant of a static copy needs no memory
+    det(SMatrix{3, 3}(q)) < 0 && throw(
+        DomainError(
+            "The Lie group logarithm is not defined for $q with a negative determinant ($(det(q)) < 0). Point `q` is in a different connected component of the manifold $G than the identity.",
+        ),
+    )
     cosθ = (tr(q) - 1) / 2
     if cosθ ≈ -1
         eig = eigen(q)
@@ -607,7 +614,7 @@ function ManifoldsBase.log!(
     else
         det(q) < 0 && throw(
             DomainError(
-                "The Lie group logarithm is not defined for $q with a negative determinant ($(det(q)) < 0). Point `q` is in a different connected component of the manifold $G",
+                "The Lie group logarithm is not defined for $q with a negative determinant ($(det(q)) < 0). Point `q` is in a different connected component of the manifold $G than the identity.",
             ),
         )
         log_safe!(X, q)

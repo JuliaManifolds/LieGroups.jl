@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `G^(args...)` of a Lie group `G` now also works for tuples of integers.
 * `diff_left_compose!` and `diff_right_compose!` on a `PowerLieGroup` pass the identity of the single Lie group at the `Identity`.
 * `show` of a `PowerLieGroup` fixed.
+* `exp` on `OrthogonalGroup(2)` and `SpecialOrthogonalGroup(2)` for static matrices fixed to the formula used in the default implementation.
+* `log` on `OrthogonalGroup(3)` throws a `DomainError` for a matrix with negative determinant.
 
 ## [0.1.12] 2026-08-24
 
