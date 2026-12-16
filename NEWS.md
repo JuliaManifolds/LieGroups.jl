@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `log` on `OrthogonalGroup(4)` and `SpecialOrthogonalGroup(4)` fixed for rotations in one plane by an angle close to π.
 * `jacobian_exp` works on `OrthogonalGroup(2)` and `OrthogonalGroup(3)`.
 * `exp` on `SpecialOrthogonalGroup(4)` and `OrthogonalGroup(4)` works for Lie algebra elements with two equal rotation angles.
+* `exp!` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` accepts an output that shares memory with the Lie algebra element.
+* `exp` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` keeps the precision of `BigFloat` and is finite for tiny rotation angles.
 
 ## [0.1.12] 2026-08-24
 

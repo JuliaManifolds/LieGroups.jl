@@ -126,15 +126,17 @@ function ManifoldsBase.exp!(
 end
 
 function ManifoldsBase.exp!(
-        ::CommonUnitarySubGroup{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{3}}}, g, X
+        G::CommonUnitarySubGroup{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{3}}}, g, X
     )
-    θ = norm(X) / sqrt(2)
+    # compute out of place when `g` shares memory with `X`
+    Base.mightalias(g, X) && return copyto!(g, exp(G, X))
+    θ = sqrt(X[3, 2]^2 + X[1, 3]^2 + X[2, 1]^2)
     if θ ≈ 0
         a = 1 - θ^2 / 6
-        b = θ / 2
+        b = 1 / 2 - θ^2 / 24
     else
         a = sin(θ) / θ
-        b = (1 - cos(θ)) / θ^2
+        b = 2 * (sin(θ / 2) / θ)^2
     end
     copyto!(g, LinearAlgebra.I)
     g .+= a .* X

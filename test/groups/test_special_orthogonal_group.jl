@@ -66,6 +66,15 @@ using LinearAlgebra: I
     LieGroups.Test.test_lie_group(Hf, properties2, expectations2)
     push!(properties2[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
+    Y_b = big.(Y3)
+    θ_b = sqrt(Y_b[3, 2]^2 + Y_b[1, 3]^2 + Y_b[2, 1]^2)
+    g_b = I + sin(θ_b) / θ_b * Y_b + (1 - cos(θ_b)) / θ_b^2 * Y_b^2
+    @test isapprox(exp(H, Y_b), g_b; atol = 1.0e-60)
+    Y_t = [0.0 0.0 0.0; 0.0 0.0 -1.0e-170; 0.0 1.0e-170 0.0]
+    @test exp(H, Y_t) == I + Y_t
+    # the in-place exponential may overwrite its argument
+    Y = copy(Y3)
+    @test exp!(H, Y, Y) ≈ exp(Y3)
     # One special case – maybe add to test suite?
     # Hit cosθ = -1
     e = Identity(H)
