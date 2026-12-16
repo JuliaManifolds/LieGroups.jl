@@ -33,7 +33,7 @@ using ManifoldsBase: ℝ, ℂ
             ],
         )
         expectations = Dict(:repr => "SpecialLinearGroup(2, ℝ)", :atol => 1.0e-10)
-        LieGroups.Test.LieGroups.Test.test_lie_group(G, properties, expectations)
+        LieGroups.Test.test_lie_group(G, properties, expectations)
     end
     @testset "Complex SL(2)" begin
         G = SpecialLinearGroup(2, ℂ)

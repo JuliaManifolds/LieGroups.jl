@@ -1,5 +1,5 @@
 @doc """
-    SpecialLinear{𝔽,T}
+    SpecialLinearGroup{𝔽,T}
 
 The special linear group ``$(_math(:SL))(n,𝔽)`` is the group of all invertible matrices
 with unit determinant in ``𝔽^{n×n}`` and the [`MatrixMultiplicationGroupOperation`](@ref) as group operation.
@@ -11,9 +11,9 @@ for ``p ∈ $(_math(:SL))(n,𝔽)`` are represented with their corresponding Lie
 
 # Constructor
 
-    GeneralLinearGroup(n::Int, field=ℝ; kwargs...)
+    SpecialLinearGroup(n::Int, field=ℝ; kwargs...)
 
-Generate the general linear group  group on ``𝔽^{n×n}``.
+Generate the special linear group on ``𝔽^{n×n}``.
 All keyword arguments in `kwargs...` are passed on to [`DeterminantOneMatrices`](@extref `Manifolds.DeterminantOneMatrices`).
 """
 const SpecialLinearGroup{𝔽, T} = LieGroup{
@@ -57,8 +57,12 @@ Compute the hat map ``(⋅)^{\\wedge} : ℝ^{n^2-1} → 𝔤`` that turns a vect
 into a tangent vector in the Lie algebra.
 
 The formula on the Lie algebra ``𝔤`` of the [`SpecialLinearGroup`](@ref)`(n)` is given by
-reshaping ``c ∈ ℝ^{n^2-1}`` into an ``n``-by``n`` matrix ``X`` with the final entry `X[n,n]`
-initialised to zero and then set to the trace of this initial matrix.
+reshaping ``c ∈ ℝ^{n^2-1}`` into an ``n``-by-``n`` matrix ``X`` with the final entry `X[n,n]`
+initialized to zero and then set to the negative trace of this initial matrix.
+For ``n ≥ 3`` the basis this defines is not orthogonal: the basis vectors
+``E_{ii} - E_{nn}`` and ``E_{jj} - E_{nn}`` of two different diagonal entries ``i ≠ j < n``
+have the inner product ``1``, where ``E_{ij}`` denotes the matrix with a one in entry ``(i,j)``
+and zeros elsewhere.
 
 This can be computed in-place of `X`.
 """
