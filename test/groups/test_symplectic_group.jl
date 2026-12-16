@@ -40,6 +40,10 @@ using LieGroups, Random, Test
         :atols => Dict(rand => 1.0e-8, log => 1.0e-10), :repr => "SymplecticGroup(2, ℝ)"
     )
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    # the same tests with the size stored in a field
+    properties[:Name] = "The symplectic group with parameter = :field"
+    expectations[:repr] = "SymplecticGroup(2, ℝ; parameter=:field)"
+    LieGroups.Test.test_lie_group(SymplecticGroup(2; parameter = :field), properties, expectations)
     # Test second show variant
     @test repr(SymplecticGroup(2; parameter = :field)) ==
         "SymplecticGroup(2, ℝ; parameter=:field)"

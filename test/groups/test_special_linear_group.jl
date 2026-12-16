@@ -34,6 +34,10 @@ using ManifoldsBase: ℝ, ℂ
         )
         expectations = Dict(:repr => "SpecialLinearGroup(2, ℝ)", :atol => 1.0e-10)
         LieGroups.Test.test_lie_group(G, properties, expectations)
+        # the same tests with the size stored in a field
+        properties[:Name] = "The special linear group with parameter = :field"
+        expectations[:repr] = "SpecialLinearGroup(2, ℝ; parameter=:field)"
+        LieGroups.Test.test_lie_group(SpecialLinearGroup(2; parameter = :field), properties, expectations)
     end
     @testset "Complex SL(2)" begin
         G = SpecialLinearGroup(2, ℂ)

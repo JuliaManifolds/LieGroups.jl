@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `G^(args...)` of a Lie group `G` now also works for tuples of integers.
 * `diff_left_compose!` and `diff_right_compose!` on a `PowerLieGroup` pass the identity of the single Lie group at the `Identity`.
 * `show` of a `PowerLieGroup` fixed.
+* `exp`, `exp!`, and `log!` on the `HeisenbergGroup` accept the `Identity` as a point.
+* `exp!` and `log!` on the `HeisenbergGroup` are correct when the output shares memory with an input.
 
 ## [0.1.12] 2026-08-24
 

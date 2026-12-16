@@ -2,8 +2,9 @@
     HeisenbergGroup{T}
 
 The `HeisenbergGroup(n)` is the group of ``(n+2)×(n+2)`` matrices,
-see also [BinzPods:2008](@cite) or [Heisenberg group](https://en.wikipedia.org/wiki/Heisenberg_group)
-where `T` specifies the `eltype` of the matrix entries.
+see also [BinzPods:2008](@cite) or [Heisenberg group](https://en.wikipedia.org/wiki/Heisenberg_group),
+where `T` either stores the size `n` or is the type of the field that stores it,
+see the keyword `parameter` below.
 
 ```math
 $(
@@ -32,6 +33,14 @@ $(
 ),
 ```
 where additionally ``Z_n`` denotes the ``n×n`` zero matrix.
+
+# Constructor
+
+    HeisenbergGroup(n::Int; parameter::Symbol=:type)
+
+Generate the Heisenberg group of ``(n+2)×(n+2)`` matrices.
+The keyword `parameter` is passed on to [`HeisenbergMatrices`](@extref `Manifolds.HeisenbergMatrices`)
+and stores the size `n` in the type (`:type`) or in a field (`:field`).
 """
 const HeisenbergGroup{T} = LieGroup{
     ℝ, MatrixMultiplicationGroupOperation, HeisenbergMatrices{T},
@@ -72,7 +81,7 @@ where ``$(_tex(:vec, "a")), $(_tex(:vec, "b")) ∈ ℝ^n`` vectors of length ``n
 ``$(_tex(:vec, 0))_n`` is the zero vector of length ``n``, ``c ∈ ℝ``, and
 ``Z_n`` denotes the ``n×n`` zero matrix.
 
-Then the
+Then the Lie group exponential reads
 
 ```math
 $(_tex(:exp))_{$(_tex(:Cal, "G"))}(X) =
@@ -92,6 +101,8 @@ This can be computed in-place of the Lie group element `g`.
 ManifoldsBase.exp(G::HeisenbergGroup, X)
 
 function ManifoldsBase.exp!(G::HeisenbergGroup, h, X)
+    # compute out of place when `h` shares memory with `X`
+    Base.mightalias(h, X) && return copyto!(h, exp(G, X))
     n = ManifoldsBase.get_parameter(G.manifold.size)[1]
     copyto!(h, I)
     a_view = _heisenberg_a_view(G, X)
@@ -102,10 +113,13 @@ function ManifoldsBase.exp!(G::HeisenbergGroup, h, X)
     return h
 end
 
-@doc """
+_doc_exp_map_heisenberg = """
     exp(G::HeisenbergGroup, g, X)
+    exp!(G::HeisenbergGroup, h, g, X)
 
-Exponential map on the [`HeisenbergGroup`](@ref) `G` with the left-invariant metric.
+Compute the exponential map ``$(_tex(:exp))_g(X) = g$(_math(:∘))$(_tex(:exp))_{$(_tex(:Cal, "G"))}(X)``
+on the [`HeisenbergGroup`](@ref) `G` with respect to a Cartan–Schouten connection.
+This can be computed in-place of `h`.
 
 We denote by `g` a point on the Heisenberg group and by ``X`` a vector from the Lie algebra.
 These are of the form
@@ -146,13 +160,18 @@ $(
 ).
 ```
 """
+
+@doc "$(_doc_exp_map_heisenberg)"
 function ManifoldsBase.exp(G::HeisenbergGroup, g, X)
     h = similar(X)
     exp!(G, h, g, X)
     return h
 end
 
+@doc "$(_doc_exp_map_heisenberg)"
 function ManifoldsBase.exp!(G::HeisenbergGroup, h, g, X)
+    # compute out of place when `h` shares memory with `X`
+    Base.mightalias(h, X) && return copyto!(h, exp(G, g, X))
     n = ManifoldsBase.get_parameter(G.manifold.size)[1]
 
     a_X_view = _heisenberg_a_view(G, X)
@@ -179,6 +198,11 @@ function ManifoldsBase.exp!(G::HeisenbergGroup, h, g, X)
     end
     return h
 end
+function ManifoldsBase.exp!(
+        G::HeisenbergGroup, h, ::Identity{MatrixMultiplicationGroupOperation}, X
+    )
+    return exp!(G, h, X)
+end
 
 @doc raw"""
     injectivity_radius(G::HeisenbergGroup)
@@ -187,12 +211,14 @@ Return the injectivity radius on the [`HeisenbergGroup`](@ref) `G`, which is ``�
 """
 ManifoldsBase.injectivity_radius(::HeisenbergGroup) = Inf
 
-@doc """
+_doc_log_map_heisenberg = """
     log(G::HeisenbergGroup, g, h)
+    log!(G::HeisenbergGroup, X, g, h)
 
-Compute the logarithmic map on the [`HeisenbergGroup`](@ref) group.
+Compute the logarithmic map ``$(_tex(:log))_g(h) = $(_tex(:log))_{$(_tex(:Cal, "G"))}(g^{-1}$(_math(:∘))h)``
+on the [`HeisenbergGroup`](@ref) `G`. This can be computed in-place of `X`.
 
-We denote two points ``g, h`` from the Heisenberg by
+We denote two points ``g, h`` from the Heisenberg group by
 
 ```math
 g = $(
@@ -217,12 +243,12 @@ h = $(
 where ``I_n`` is the ``n×n`` unit matrix, ``$(_tex(:vec, "a")), $(_tex(:vec, "b")), $(_tex(:vec, "d")), $(_tex(:vec, "e")) ∈ ℝ^n`` are vectors of length ``n``,
 ``$(_tex(:vec, 0))_n`` is the zero vector of length ``n``, and ``c,f ∈ ℝ`` are real numbers.
 
-Then formula reads
+Then the formula reads
 ```math
 $(_tex(:log))_g(h) = $(
     _tex(
         :pmatrix,
-        "0 & ($(_tex(:vec, "d"))-$(_tex(:vec, "q")))^{$(_tex(:transp))} & f - c + $(_tex(:vec, "a"))^{$(_tex(:transp))}$(_tex(:vec, "b")) - $(_tex(:vec, "d"))^{$(_tex(:transp))}$(_tex(:vec, "e")) - $(_tex(:frac, "1", "2"))($(_tex(:vec, "d"))-$(_tex(:vec, "a")))^{$(_tex(:transp))}($(_tex(:vec, "e"))-$(_tex(:vec, "b")))",
+        "0 & ($(_tex(:vec, "d"))-$(_tex(:vec, "a")))^{$(_tex(:transp))} & f - c + $(_tex(:vec, "a"))^{$(_tex(:transp))}$(_tex(:vec, "b")) - $(_tex(:vec, "a"))^{$(_tex(:transp))}$(_tex(:vec, "e")) - $(_tex(:frac, "1", "2"))($(_tex(:vec, "d"))-$(_tex(:vec, "a")))^{$(_tex(:transp))}($(_tex(:vec, "e"))-$(_tex(:vec, "b")))",
         "$(_tex(:vec, 0))_n & Z_n & $(_tex(:vec, "e")) - $(_tex(:vec, "b"))",
         "0 & $(_tex(:vec, 0))_n^{$(_tex(:transp))} & 0"
     )
@@ -230,9 +256,14 @@ $(_tex(:log))_g(h) = $(
 ```
 where additionally ``Z_n`` denotes the ``n×n`` zero matrix.
 """
+
+@doc "$(_doc_log_map_heisenberg)"
 ManifoldsBase.log(::HeisenbergGroup, g, h)
 
+@doc "$(_doc_log_map_heisenberg)"
 function ManifoldsBase.log!(G::HeisenbergGroup, X, g, h)
+    # compute out of place when `X` shares memory with `g` or `h`
+    (Base.mightalias(X, g) || Base.mightalias(X, h)) && return copyto!(X, log(G, g, h))
     n = ManifoldsBase.get_parameter(G.manifold.size)[1]
     fill!(X, 0)
     a_g_view = _heisenberg_a_view(G, g)
@@ -254,6 +285,16 @@ function ManifoldsBase.log!(
     fill!(X, 0)
     return X
 end
+function ManifoldsBase.log!(
+        G::HeisenbergGroup, X, ::Identity{MatrixMultiplicationGroupOperation}, h
+    )
+    return log!(G, X, h)
+end
+function ManifoldsBase.log!(
+        G::HeisenbergGroup, X, g, ::Identity{MatrixMultiplicationGroupOperation}
+    )
+    return log!(G, X, inv(G, g))
+end
 
 @doc """
     log(G::HeisenbergGroup, g)
@@ -269,21 +310,21 @@ For ``g = $(
         "0 & $(_tex(:vec, 0))_n^{$(_tex(:transp))} & 1"
     )
 )``
-from the Lie algebra of the Heisenberg group,
+from the Heisenberg group,
 where ``$(_tex(:vec, "a")), $(_tex(:vec, "b")) ∈ ℝ^n`` vectors of length ``n``,
 ``$(_tex(:vec, 0))_n`` is the zero vector of length ``n``, ``c ∈ ℝ``, and
 ``I_n`` is the ``n×n`` unit matrix.
 
-Then the
+Then the Lie group logarithm reads
 
 ```math
 $(_tex(:log))_{$(_tex(:Cal, "G"))}(g) =
 $(
     _tex(
         :pmatrix,
-        "1 & $(_tex(:vec, "a"))^{$(_tex(:transp))} & c - $(_tex(:frac, "1", "2"))$(_tex(:vec, "a"))^{$(_tex(:transp))}$(_tex(:vec, "b"))",
+        "0 & $(_tex(:vec, "a"))^{$(_tex(:transp))} & c - $(_tex(:frac, "1", "2"))$(_tex(:vec, "a"))^{$(_tex(:transp))}$(_tex(:vec, "b"))",
         "$(_tex(:vec, 0))_n & Z_n & $(_tex(:vec, "b"))",
-        "0 & $(_tex(:vec, 0))_n^{$(_tex(:transp))} & 1"
+        "0 & $(_tex(:vec, 0))_n^{$(_tex(:transp))} & 0"
     )
 ),
 ```
@@ -294,6 +335,8 @@ This can be computed in-place of the Lie algebra vector `X`.
 ManifoldsBase.log(G::HeisenbergGroup, g)
 
 function ManifoldsBase.log!(G::HeisenbergGroup, X, g)
+    # compute out of place when `X` shares memory with `g`
+    Base.mightalias(X, g) && return copyto!(X, log(G, g))
     n = ManifoldsBase.get_parameter(G.manifold.size)[1]
     fill!(X, 0)
     # Obtain views to parts of x
