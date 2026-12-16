@@ -637,3 +637,7 @@ function Base.show(io::IO, G::OrthogonalGroup)
     size = get_parameter(G.manifold.size)[1]
     return print(io, "OrthogonalGroup($(size))")
 end
+function Base.show(io::IO, G::OrthogonalGroup{Tuple{Int}})
+    size = get_parameter(G.manifold.size)[1]
+    return print(io, "OrthogonalGroup($(size); parameter=:field)")
+end

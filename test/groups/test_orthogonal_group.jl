@@ -31,6 +31,7 @@ using StaticArrays
     @test jacobian_exp(G, X1) == [1.0;;]
     rm = BaseManifoldRetraction(ExponentialRetraction())
     @test isapprox(G, retract(G, g1, X1, rm), exp(G, g1, X1))
+    @test repr(OrthogonalGroup(2; parameter = :field)) == "OrthogonalGroup(2; parameter=:field)"
 
     @testset "StaticArrays specializations for O(2)" begin
         ps = SMatrix{2, 2, Float64}(I)

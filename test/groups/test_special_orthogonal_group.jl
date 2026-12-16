@@ -41,7 +41,8 @@ using LinearAlgebra: I
         :repr => "SpecialOrthogonalGroup(2)", :lie_bracket => zero(X1), :atol => 1.0e-10
     )
     Gf = SpecialOrthogonalGroup(2; parameter = :field)
-    LieGroups.Test.test_lie_group(Gf, properties, expectations)
+    expectations_f = merge(expectations, Dict(:repr => "SpecialOrthogonalGroup(2; parameter=:field)"))
+    LieGroups.Test.test_lie_group(Gf, properties, expectations_f)
     push!(properties[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(G, properties, expectations)
     #
@@ -63,9 +64,14 @@ using LinearAlgebra: I
     )
     expectations2 = Dict(:repr => "SpecialOrthogonalGroup(3)", :atols => Dict(exp => 1.0e-14))
     Hf = SpecialOrthogonalGroup(3; parameter = :field)
-    LieGroups.Test.test_lie_group(Hf, properties2, expectations2)
+    expectations2_f = merge(expectations2, Dict(:repr => "SpecialOrthogonalGroup(3; parameter=:field)"))
+    LieGroups.Test.test_lie_group(Hf, properties2, expectations2_f)
     push!(properties2[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
+    Y_s = [0.0 0.0 0.0; 0.0 0.0 -1.0e-8; 0.0 1.0e-8 0.0]
+    @test isapprox(jacobian_exp(H, Y_s), I - Y_s / 2 + Y_s^2 / 6; atol = 1.0e-15)
+    Y_m = [0.0 0.0 0.0; 0.0 0.0 -2.0e-4; 0.0 2.0e-4 0.0]
+    @test isapprox(jacobian_exp(H, Y_m), I - Y_m / 2 + Y_m^2 / 6 - Y_m^3 / 24; atol = 1.0e-15)
     Y_b = big.(Y3)
     θ_b = sqrt(Y_b[3, 2]^2 + Y_b[1, 3]^2 + Y_b[2, 1]^2)
     g_b = I + sin(θ_b) / θ_b * Y_b + (1 - cos(θ_b)) / θ_b^2 * Y_b^2

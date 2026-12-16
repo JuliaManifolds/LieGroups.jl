@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `exp` on `SpecialOrthogonalGroup(4)` and `OrthogonalGroup(4)` works for Lie algebra elements with two equal rotation angles.
 * `exp!` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` accepts an output that shares memory with the Lie algebra element.
 * `exp` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` keeps the precision of `BigFloat` and is finite for tiny rotation angles.
+* `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
+* `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
 
 ## [0.1.12] 2026-08-24
 
