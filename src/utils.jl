@@ -119,6 +119,6 @@ computed from ``x = cos(θ)``.
     elseif x <= -1
         zero(x)
     else
-        sqrt(1 - x^2) / acos(x)
+        sqrt((1 - x) * (1 + x)) / acos(x)
     end
 end

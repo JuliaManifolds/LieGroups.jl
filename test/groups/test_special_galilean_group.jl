@@ -69,7 +69,7 @@ end
             ArrayPartition([1.0, 0.3, 0.0], [0.1]),
         )
         YL3 = ArrayPartition(
-            ArrayPartition([9.0 0.1 0.0; -0.1 0.0 0.0; 0.0 0.0 0.0], [1.0, 0.0, 0.0]),
+            ArrayPartition([0.0 0.1 0.0; -0.1 0.0 0.0; 0.0 0.0 0.0], [1.0, 0.0, 0.0]),
             ArrayPartition([0.0, 0.0, 0.3], [0.1]),
         )
         YL4 = zero(hL4)

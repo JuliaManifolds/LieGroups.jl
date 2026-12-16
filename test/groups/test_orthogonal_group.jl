@@ -8,7 +8,7 @@ using StaticArrays
     g1 = 1 / sqrt(2) * [1.0 1.0; -1.0 1.0]
     g2 = [0.0 -1.0; 1.0 0.0]
     g3 = [1.0 0.0; 0.0 1.0]
-    X1, X2, X3 = [0.0 0.1; -0.1 0.0], [0.0 -0.2; 2.0 0.0], [0.0 0.0; 0.0 0.0]
+    X1, X2, X3 = [0.0 0.1; -0.1 0.0], [0.0 -0.2; 0.2 0.0], [0.0 0.0; 0.0 0.0]
     properties = Dict(
         :Name => "The orthogonal group O(2)",
         :Points => [g1, g2, g3],
@@ -26,7 +26,9 @@ using StaticArrays
             vee,
         ],
     )
-    expectations = Dict(:repr => "OrthogonalGroup(2)", :atols => Dict(log => 1.0e-15))
+    expectations = Dict(
+        :repr => "OrthogonalGroup(2)", :lie_bracket => zero(X1), :atols => Dict(log => 1.0e-15)
+    )
     LieGroups.Test.test_lie_group(G, properties, expectations)
     @test jacobian_exp(G, X1) == [1.0;;]
     rm = BaseManifoldRetraction(ExponentialRetraction())
@@ -67,7 +69,7 @@ using StaticArrays
     Y3 = [0.0 0.3 0.0; -0.3 0.0 0.4; 0.0 -0.4 0.0]
     # Test only specialized functions here
     properties2 = Dict(
-        :Name => "The orthogonal group O(3) – specialised functions",
+        :Name => "The orthogonal group O(3) – specialized functions",
         :Points => [h1, h2, h3],
         :Vectors => [Y1, Y2, Y3],
         :Functions => [exp, hat, log, show, vee],
@@ -111,10 +113,10 @@ using StaticArrays
     j3 = LieGroups.Test.rotation_matrix(4, 4, 1, π / 4) * LieGroups.Test.rotation_matrix(4, 4, 2, π / 8)
     Z1 = [0.0 0.1 0.0 0.0; -0.1 0.0 0.0 0.0; 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
     Z2 = [0.0 0.0 0.2 0.0; 0.0 0.0 0.0 0.0; -0.2 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
-    Z3 = [0.0 0.1 0.0 0.3; 0.0 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
+    Z3 = [0.0 0.1 0.0 0.3; -0.1 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
     # Test only specialized functions here
     properties3 = Dict(
-        :Name => "The orthogonal group O(4) – specialised functions",
+        :Name => "The orthogonal group O(4) – specialized functions",
         :Points => [j1, j2, j3],
         :Vectors => [Z1, Z2, Z3],
         :Functions => [exp, hat, log, show, vee],
@@ -123,7 +125,6 @@ using StaticArrays
     LieGroups.Test.test_lie_group(J, properties3, expectations3)
     @testset "𝔬(4) edge cases" begin
         𝔧 = LieAlgebra(J)
-        e = Identity(J)
         X = zero_vector(𝔧)
         d = vee(𝔧, X)
         p = exp(J, X)

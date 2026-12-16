@@ -5,7 +5,7 @@
 using LieGroups, ManifoldsBase
 using LinearAlgebra
 
-# small adjoint matrix on the lie algebra X (ad_X), assembled column by column from the lie_bracket,
+# small adjoint matrix on the Lie algebra X (ad_X), assembled column by column from the lie_bracket,
 # ad_X e_j = [X, E_j]. The input is re-`hat`ed from its coordinates so the bracket sees a
 # single, representation-neutral tangent type.
 function _adjoint_algebra_matrix(G, X)

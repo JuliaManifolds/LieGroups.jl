@@ -2,12 +2,12 @@
     OrthogonalGroup{T}
 
 The orthogonal group ``$(_math(:O))(n)`` is the Lie group consisting of the [`MatrixMultiplicationGroupOperation`](@ref) on the
-manifold of rotations [`OrthogonalMatrices`](@extref `Manifolds.OrthogonalMatrices`).
+manifold of [`OrthogonalMatrices`](@extref `Manifolds.OrthogonalMatrices`).
 
 # Constructor
     OrthogonalGroup(n::Int; kwargs...)
 
-Generate  orthogonal group ``$(_math(:O))(n)``.
+Generate the orthogonal group ``$(_math(:O))(n)``.
 All keyword arguments in `kwargs...` are passed on to [`OrthogonalMatrices`](@extref `Manifolds.OrthogonalMatrices`) as well.
 """
 const OrthogonalGroup{T} = LieGroup{
@@ -34,7 +34,7 @@ _doc_exp_O2_id = """
     exp!(G, g, X)
 
 Compute the Lie group exponential function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(2)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(2)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 Since the Lie algebra of both groups agrees and consist of the set of skew symmetric matrices,
 these simplify for the case of ``2×2`` matrices to ``X=$(_tex(:pmatrix, "0 & -α", "α & 0"))``, for some ``α∈ℝ``.
@@ -62,7 +62,7 @@ _doc_exp_O3_id = """
     exp!(G, g, X)
 
 Compute the Lie group exponential function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(3)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(3)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 Since the Lie algebra of both groups agrees and consist of the set of skew symmetric matrices,
 the ``3×3`` skew symmetric matrices are of the form
@@ -75,14 +75,14 @@ can be used. With ``α = $(_tex(:sqrt, "a^2+b^2+c^2")) = $(_tex(:frac, "1", _tex
 we obtain for ``α ≠ 0``
 
 ```math
-$(_tex(:exp))_{$(_math(:G))}(X) = I_3 + $(_tex(:frac, _tex(:sin, "α"), "α"))X + $(_tex(:frac, "(1 - $(_tex(:cos, "α")))", "α^2"))X^2,
+$(_tex(:exp))_{$(_math(:G))}(X) = I_3 + $(_tex(:frac, "$(_tex(:sin))(α)", "α"))X + $(_tex(:frac, "1 - $(_tex(:cos))(α)", "α^2"))X^2,
 ```
 
-and $(_tex(:exp))_{$(_math(:G))}(X) = I_3`` otherwise.
+and ``$(_tex(:exp))_{$(_math(:G))}(X) = I_3`` otherwise.
 
 This result can be computed in-place of `g`.
 
-Note that since ``$(_math(:SO))(3)`` consists of two disjoint connected components and the exponential map is smooth,
+Note that since ``$(_math(:O))(3)`` consists of two disjoint connected components and the exponential map is smooth,
 the result ``g`` always lies in the connected component of the identity.
 """
 
@@ -93,14 +93,14 @@ ManifoldsBase.exp(::OrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{3}}}, X)
 ManifoldsBase.exp!(::OrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{3}}}, g, X)
 
 _doc_exp_O4_id = """
-    exp(G, e, X)
-    exp!(G, e, g, X)
+    exp(G, X)
+    exp!(G, g, X)
 
 Compute the Lie group exponential function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(4)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(4)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 Similar to the ``3×3`` case, an efficient computation is provided,
-adapted from [GallierXu:2002](@cite), [AndricaRohan:2013](@cite) with a few numerical stabilisations.
+adapted from [GallierXu:2002](@cite), [AndricaRohan:2013](@cite) with a few numerical stabilizations.
 """
 
 @doc "$(_doc_exp_O4_id)"
@@ -228,9 +228,9 @@ end
 
 _doc_get_coordinates_On = """
     get_coordinates(𝔤::OrthogonalLieAlgebra, X, ::DefaultLieAlgebraOrthogonalBasis)
-    get_coordinates(G::SpecialOrthogonalLieAlgebra, X, ::DefaultLieAlgebraOrthogonalBasis)
-    get_coordinates!(G::OrthogonalLieAlgebra, c, X ::DefaultLieAlgebraOrthogonalBasis)
-    get_coordinates!(G::SpecialOrthogonalLieAlgebra, c, X ::DefaultLieAlgebraOrthogonalBasis)
+    get_coordinates(G::SpecialOrthogonalGroup, e, X, ::DefaultLieAlgebraOrthogonalBasis)
+    get_coordinates!(𝔤::OrthogonalLieAlgebra, c, X, ::DefaultLieAlgebraOrthogonalBasis)
+    get_coordinates!(G::SpecialOrthogonalGroup, c, e, X, ::DefaultLieAlgebraOrthogonalBasis)
 
 Compute the vector of coordinates ``c ∈ ℝ^d`` from the Lie algebra tangent vector ``X ∈ 𝔬(n)``
 of the [`OrthogonalGroup`](@ref) `O(n)` in the [`DefaultLieAlgebraOrthogonalBasis`](@ref),
@@ -239,13 +239,13 @@ where ``d`` is the dimension of the Lie algebra. This is also the version used i
 For ``O(2)`` there is only one coefficient ``α`` in the basis ``$(_tex(:pmatrix, "0 & -α", "α & 0"))``,
 which is returned as ``c = (α)^$(_tex(:transp))``.
 
-A usual basis representation of ``𝔬(3) is given by
+A usual basis representation of ``𝔬(3)`` is given by
 ```math
     X = $(_tex(:pmatrix, "0 & -γ & β", "γ & 0 & -α", "-β & α & 0")),
 ```
 hence the coordinate vector is ``c = (α, β, γ)^$(_tex(:transp)) ∈ ℝ^3``.
 
-For `n ≥ 4`` the lower triangular part is added to ``c`` row-wise.
+For ``n ≥ 4`` the lower triangular part is added to ``c`` row-wise.
 """
 
 @doc "$(_doc_get_coordinates_On)"
@@ -325,10 +325,10 @@ function ManifoldsBase.get_coordinates(
 end
 
 _doc_get_vector_On = """
-    get_vector(G::OrthogonalLieAlgebra, e, c, ::DefaultLieAlgebraOrthogonalBasis)
-    get_vector(G::SpecialOrthogonalLieAlgebra, e, c, ::DefaultLieAlgebraOrthogonalBasis)
-    get_vector!(G::OrthogonalLieAlgebra, X, e, c, ::DefaultLieAlgebraOrthogonalBasis)
-    get_vector!(G::SpecialOrthogonalLieAlgebra, X, e, c, ::DefaultLieAlgebraOrthogonalBasis)
+    get_vector(𝔤::OrthogonalLieAlgebra, c, ::DefaultLieAlgebraOrthogonalBasis)
+    get_vector(G::SpecialOrthogonalGroup, e, c, ::DefaultLieAlgebraOrthogonalBasis)
+    get_vector!(𝔤::OrthogonalLieAlgebra, X, c, ::DefaultLieAlgebraOrthogonalBasis)
+    get_vector!(G::SpecialOrthogonalGroup, X, e, c, ::DefaultLieAlgebraOrthogonalBasis)
 
 Compute the tangent vector ``X ∈ 𝔬(n)`` from a vector of coordinates ``c ∈ ℝ^d``.
 
@@ -336,24 +336,23 @@ Here ``d`` is the dimension of the Lie algebra of the [`OrthogonalGroup`](@ref) 
 and the coordinates are with respect to the [`DefaultLieAlgebraOrthogonalBasis`](@ref).
 This is also the version used in [`hat`](@ref).
 
-For ``O(2)`` there is only one coefficient ````c = (α)^$(_tex(:transp))`` and hence
+For ``O(2)`` there is only one coefficient ``c = (α)^$(_tex(:transp))`` and hence
 ``X = $(_tex(:pmatrix, "0 & -α", "α & 0"))`` is returned.
 
-For ``n=3`` a usual representtion turns ``c = (α, β, γ)^$(_tex(:transp)) ∈ ℝ^3`` into
+For ``n=3`` a usual representation turns ``c = (α, β, γ)^$(_tex(:transp)) ∈ ℝ^3`` into
 ```math
-    X = $(_tex(:pmatrix, "0 & -γ & β", "γ & 0 & -α", "-β & α & 0")),
+    X = $(_tex(:pmatrix, "0 & -γ & β", "γ & 0 & -α", "-β & α & 0")).
 ```
-hence the coordinate vector is .
 
-For `n ≥ 4`` all further coefficients are used to fill up the following rows of the lower
-triangular part – which determines the upper triangular part due to skew-symmetry
+For ``n ≥ 4`` all further coefficients are used to fill up the following rows of the lower
+triangular part – which determines the upper triangular part due to skew-symmetry.
 """
 
 @doc "$(_doc_get_vector_On)"
-get_vector(𝔤::OrthogonalLieAlgebra, X, ::DefaultLieAlgebraOrthogonalBasis)
+get_vector(𝔤::OrthogonalLieAlgebra, c, ::DefaultLieAlgebraOrthogonalBasis)
 
 @doc "$(_doc_get_vector_On)"
-get_vector!(𝔤::OrthogonalLieAlgebra, c, X::DefaultLieAlgebraOrthogonalBasis)
+get_vector!(𝔤::OrthogonalLieAlgebra, X, c, ::DefaultLieAlgebraOrthogonalBasis)
 
 function get_vector_lie(
         ::CommonUnitarySubAlgebra{ManifoldsBase.ℝ, <:ManifoldsBase.TypeParameter{Tuple{2}}},
@@ -456,15 +455,15 @@ _doc_log_O2_id = """
     log!(G, X, g)
 
 Compute the Lie group logarithm function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(2)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(2)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 For the two-dimensional case, any rotation matrix ``g`` can be represented as ``$(_tex(:pmatrix, "$(_tex(:cos))(α) & -$(_tex(:sin))(α)", "$(_tex(:sin))(α) & $(_tex(:cos))(α)"))``.
-For the [`SpecialOrthogonalGroup`](@ref), ``g`` might also include reflections.
+For the [`OrthogonalGroup`](@ref), ``g`` might also include reflections.
 
 The logarithm is then
 
 ```math
-$(_tex(:log))_{$(_math(:G))}(g) =  $(_tex(:pmatrix, "0 & α", "-α & 0")).
+$(_tex(:log))_{$(_math(:G))}(g) =  $(_tex(:pmatrix, "0 & -α", "α & 0")).
 ```
 
 This result can be computed in-place of `X`
@@ -485,24 +484,24 @@ _doc_log_O3_id = """
     log!(G, X, g)
 
 Compute the Lie group logarithm function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(3)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(3)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 Here, ``$(_tex(:exp))_{$(_math(:G))}(X) = g`` is inverted using the [Rodrigues' rotation formula](https://en.wikipedia.org/wiki/Olinde_Rodrigues)
 
 ```math
-$(_tex(:exp))_{$(_math(:G))}(X) = I_3 + $(_tex(:frac, _tex(:sin, "α"), "α"))X + $(_tex(:frac, "(1 - $(_tex(:cos, "α")))", "α^2"))X^2,
+$(_tex(:exp))_{$(_math(:G))}(X) = I_3 + $(_tex(:frac, "$(_tex(:sin))(α)", "α"))X + $(_tex(:frac, "1 - $(_tex(:cos))(α)", "α^2"))X^2,
 ```
 
 For ``α ∉ $(_tex(:Set, "0, π"))`` we obtain ``X`` from the observation that
 ```math
 $(_tex(:rm, "tr"))(g) = 1 + 2$(_tex(:cos))(α)
 $(_tex(:qquad))$(_tex(:text, " and "))$(_tex(:qquad))
-$(_tex(:frac, "1", "2"))(g-g^$(_tex(:transp))) = $(_tex(:sin))(α)X.
+$(_tex(:frac, "1", "2"))(g-g^$(_tex(:transp))) = $(_tex(:frac, "$(_tex(:sin))(α)", "α"))X.
 ```
 
 For ``α = 0`` we have ``g = I_3`` and ``X = 0``.
 
-For ``α = π`` we have to solve ``X^2 = $(_tex(:frac, "1", "2"))(g-I_3)``,
+For ``α = π`` we have to solve ``X^2 = $(_tex(:frac, "π^2", "2"))(g-I_3)``,
 where ``X`` is skew-symmetric and hence we have to solve for three unknowns.
 
 ```math
@@ -527,7 +526,7 @@ _doc_log_O4_id = """
     log!(G, X, g)
 
 Compute the Lie group logarithm function on the [`OrthogonalGroup`](@ref) ``$(_math(:O))(4)`` or [`SpecialOrthogonalGroup`](@ref) ``$(_math(:SO))(4)``,
-where `e` is the [`Identity`](@ref)`{MatrixMultiplicationGroupOperation}` and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
+where `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`) for dispatch.
 
 The implementation is based on a generalized variant of the Rodrigues' like formula.
 For details, see [GallierXu:2002; Section 3](@cite).

@@ -103,10 +103,10 @@ using LinearAlgebra: I
     j3 = LieGroups.Test.rotation_matrix(4, 4, 1, π / 4) * LieGroups.Test.rotation_matrix(4, 4, 2, π / 8)
     Z1 = [0.0 0.1 0.0 0.0; -0.1 0.0 0.0 0.0; 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
     Z2 = [0.0 0.0 0.2 0.0; 0.0 0.0 0.0 0.0; -0.2 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
-    Z3 = [0.0 0.1 0.0 0.3; 0.0 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
+    Z3 = [0.0 0.1 0.0 0.3; -0.1 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
     # Test only specialized functions here
     properties3 = Dict(
-        :Name => "The orthogonal group SO(4) – specialized functions",
+        :Name => "The special orthogonal group SO(4) – specialized functions",
         :Points => [j1, j2, j3],
         :Vectors => [Z1, Z2, Z3],
         :Functions => [exp, hat, log, show, vee],
@@ -114,7 +114,6 @@ using LinearAlgebra: I
     expectations3 = Dict(:repr => "SpecialOrthogonalGroup(4)", :atols => Dict(exp => 1.0e-14))
     LieGroups.Test.test_lie_group(J, properties3, expectations3)
     @testset "𝔰𝔬(4) edge cases" begin
-        e = Identity(J)
         𝔧 = LieAlgebra(J)
         X = zero_vector(𝔧)
         d = vee(𝔧, X)
@@ -163,16 +162,20 @@ using LinearAlgebra: I
         k2 = similar(k)
         retract!(G, k2, g, X, drm)
         @test isapprox(G, k, k2)
+        # the default retraction of the rotations is the exponential map
+        @test isapprox(G, k, exp(G, g, X))
 
         Y = inverse_retract(G, g, k, dirm)
         @test is_point(𝔤, Y; error = :error)
         @test isapprox(𝔤, X, Y)
         Y2 = similar(Y)
         inverse_retract!(G, Y2, g, k, dirm)
-        @test isapprox(G, Y, Y2)
+        @test isapprox(𝔤, Y, Y2)
 
         Z = vector_transport_to(G, g, X, h, dvm)
         @test is_point(𝔤, Z; error = :error)
+        # SO(2) is Abelian, so the parallel transport keeps the Lie algebra element
+        @test isapprox(𝔤, Z, X)
 
         Z2 = similar(Z)
         vector_transport_to!(G, Z2, g, X, h, dvm)

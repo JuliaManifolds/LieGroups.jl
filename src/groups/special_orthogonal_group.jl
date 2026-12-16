@@ -7,7 +7,7 @@ manifold of rotations [`Rotations`](@extref `Manifolds.Rotations`).
 # Constructor
     SpecialOrthogonalGroup(n::Int; kwargs...)
 
-Generate  special orthogonal group ``$(_math(:SO))(n)``.
+Generate the special orthogonal group ``$(_math(:SO))(n)``.
 All keyword arguments in `kwargs...` are passed on to [`Rotations`](@extref `Manifolds.Rotations`) as well.
 """
 const SpecialOrthogonalGroup{T} = LieGroup{
@@ -112,7 +112,7 @@ Compute Jacobian of the Lie group exponential in a basis of the Lie algebra on t
 J = 𝕀 + \frac{\cos(θ) - 1}{θ^2} X + \frac{θ - \sin(θ)}{θ^3} X^2,
 ````
 
-where ``θ`` is the norm of `X`.
+where ``θ = \frac{1}{\sqrt{2}}\lVert X \rVert`` is the rotation angle of `X`.
 It is adapted from [Chirikjian:2012](@cite), Eq. (10.86), to `LieGroups.jl` conventions.
 The same holds on the [`OrthogonalGroup`](@ref)`(3)`, which has the same Lie algebra.
 """
