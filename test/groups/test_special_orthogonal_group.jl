@@ -73,6 +73,12 @@ using LinearAlgebra: I
     X_e = [0.0 0.0 0.0; 0.0 0.0 -π; 0.0 π 0.0]
     @test isapprox(LieAlgebra(H), log(H, g_e), X_e)
     @test isapprox(H, exp(H, X_e), g_e)
+    # angles just below π about both orientations of the axis
+    for s in (1, -1)
+        θ = s * (π - 1.0e-4)
+        g_θ = [cos(θ) -sin(θ) 0.0; sin(θ) cos(θ) 0.0; 0.0 0.0 1.0]
+        @test isapprox(LieAlgebra(H), log(H, g_θ), [0.0 -θ 0.0; θ 0.0 0.0; 0.0 0.0 0.0])
+    end
     #
     #
     # SO(4)
@@ -109,6 +115,12 @@ using LinearAlgebra: I
                 p2 = exp(J, log(J, p))
                 @test isapprox(J, p, p2; atol = 1.0e-6)
             end
+        end
+        # an angle just below π in both orientations, in a coordinate plane and in another plane
+        Qp = LieGroups.Test.rotation_matrix(4, 3, 1, π / 5) * LieGroups.Test.rotation_matrix(4, 4, 2, π / 7)
+        for θ in (π - 1.0e-9, -(π - 1.0e-9)), Q in (I, Qp)
+            Xθ = Q * [0.0 -θ 0.0 0.0; θ 0.0 0.0 0.0; 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0] * Q'
+            @test isapprox(log(J, Q * LieGroups.Test.rotation_matrix(4, 2, 1, θ) * Q'), Xθ; atol = 1.0e-12)
         end
     end
 

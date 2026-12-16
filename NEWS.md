@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of a `PowerLieGroup` fixed.
 * `exp` on `OrthogonalGroup(2)` and `SpecialOrthogonalGroup(2)` for static matrices fixed to the formula used in the default implementation.
 * `log` on `OrthogonalGroup(3)` throws a `DomainError` for a matrix with negative determinant.
+* `log` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` fixed for rotation angles close to π.
+* `log` on `OrthogonalGroup(4)` and `SpecialOrthogonalGroup(4)` fixed for rotations in one plane by an angle close to π.
 
 ## [0.1.12] 2026-08-24
 

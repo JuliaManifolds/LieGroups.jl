@@ -586,8 +586,12 @@ function ManifoldsBase.log!(
         eig = eigen(q)
         ival = findfirst(λ -> isapprox(λ, 1), eig.values)
         inds = SVector{3}(1:3)
-        ax = eig.vectors[inds, ival]
-        return get_vector!(LieAlgebra(G), X, π * ax, DefaultLieAlgebraOrthogonalBasis())
+        ax = real.(eig.vectors[inds, ival])
+        # s: the coordinates of q - qᵀ, 2sin(θ) times the axis; gives the angle and the sign of ax
+        s = SA[q[3, 2] - q[2, 3], q[1, 3] - q[3, 1], q[2, 1] - q[1, 2]]
+        θ = atan(norm(s) / 2, cosθ)
+        dot(s, ax) < 0 && (ax = -ax)
+        return get_vector!(LieAlgebra(G), X, θ * ax, DefaultLieAlgebraOrthogonalBasis())
     end
     X .= q ./ usinc_from_cos(cosθ)
     # project onto 𝔰𝔬(3) for numerical stability
@@ -602,15 +606,19 @@ function ManifoldsBase.log!(
     α = acos(clamp(cosα, -1, 1))
     β = acos(clamp(cosβ, -1, 1))
     if α ≈ 0 && β ≈ π
-        A² = Symmetric((q - I) ./ 2)
+        # the symmetric part of q is I + (1 - cos(β))K² for the logarithm βK
+        A² = Symmetric((q + transpose(q)) ./ 2 - I)
         P = eigvecs(A²)
         E = similar(q)
         fill!(E, 0)
         @inbounds begin
-            E[2, 1] = -β
-            E[1, 2] = β
+            E[2, 1] = -1
+            E[1, 2] = 1
         end
-        copyto!(X, P * E * transpose(P))
+        K = P * E * transpose(P)
+        # s: sin(β) with the orientation of K, since q - qᵀ = ±2sin(β)K
+        s = dot(q - transpose(q), K) / 4
+        copyto!(X, atan(s, cosβ) .* K)
     else
         det(q) < 0 && throw(
             DomainError(
