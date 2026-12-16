@@ -27,3 +27,7 @@ function Base.show(io::IO, G::SpecialUnitaryGroup)
     size = get_parameter(G.manifold.size)[1]
     return print(io, "SpecialUnitaryGroup($(size))")
 end
+function Base.show(io::IO, G::SpecialUnitaryGroup{Tuple{Int}})
+    size = get_parameter(G.manifold.size)[1]
+    return print(io, "SpecialUnitaryGroup($(size); parameter=:field)")
+end

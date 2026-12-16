@@ -33,7 +33,7 @@ using LieGroups, Test, ManifoldsBase, RecursiveArrayTools
         Gr2 = RightSemidirectProductLieGroup(G1, G2, RightGroupOperationAction(); action_on = ActionActsOnLeft())
         @test repr(Gr2) == "RightSemidirectProductLieGroup($(G1), $(G2), RightGroupOperationAction(); action_on=ActionActsOnLeft())"
     end
-    @testset "Interaction os semidirect and product" begin
+    @testset "Interaction of semidirect and product" begin
         # Make sure the inner product manifold stays “nested” and does not collapse to a 4-product manifold
         M = LieGroups.Test.DummyManifold()
         op1 = LieGroups.Test.DummyOperation()

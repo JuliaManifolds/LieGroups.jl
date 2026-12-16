@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `GeneralLinearGroup(n, field)` with the field as second positional argument.
 * `push_forward_tangent` and `pull_back_tangent` for `ProductLieGroup` and `PowerLieGroup`.
 * `is_flat` and `injectivity_radius` for `ProductLieGroup`, `PowerLieGroup`, and `ValidationLieGroup`, computed from the factors or the wrapped Lie group.
+* `push_forward_tangent` and `pull_back_tangent` for `OrthogonalGroup`, `UnitaryGroup` and `SpecialUnitaryGroup`.
 
 ### Fixed
 
@@ -37,6 +38,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `conjugate!`, `exp!`, and `log!` on a `ProductLieGroup` accept the `Identity` as a group element.
 * `show` of a `ProductLieGroup` prints its factor Lie groups.
 * `check_size` on a `ProductLieGroup` returns a `DomainError` for the `Identity` of another group operation.
+* `exp` on `OrthogonalGroup(2)` and `SpecialOrthogonalGroup(2)` for static matrices fixed to the formula used in the default implementation.
+* `log` on `OrthogonalGroup(3)` throws a `DomainError` for a matrix with negative determinant.
+* `log` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` fixed for rotation angles close to π.
+* `log` on `OrthogonalGroup(4)` and `SpecialOrthogonalGroup(4)` fixed for rotations in one plane by an angle close to π.
+* `jacobian_exp` works on `OrthogonalGroup(2)` and `OrthogonalGroup(3)`.
+* `exp` on `SpecialOrthogonalGroup(4)` and `OrthogonalGroup(4)` works for Lie algebra elements with two equal rotation angles.
+* `exp!` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` accepts an output that shares memory with the Lie algebra element.
+* `exp` on `OrthogonalGroup(3)` and `SpecialOrthogonalGroup(3)` keeps the precision of `BigFloat` and is finite for tiny rotation angles.
+* `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
+* `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
+* `log` on `SpecialOrthogonalGroup(3)` and `OrthogonalGroup(3)` is accurate to machine precision for small rotation angles.
 
 ## [0.1.12] 2026-08-24
 

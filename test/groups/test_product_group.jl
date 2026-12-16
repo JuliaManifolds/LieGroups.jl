@@ -114,7 +114,7 @@ using LieGroups, Test, ManifoldsBase, Random, RecursiveArrayTools, LinearAlgebra
         @test O1[:] == (op, op2)
         @test O1[:] == LieGroups.submanifold_components(G2, O1)
     end
-    @testset "× splashes" begin
+    @testset "× splats" begin
         G = LieGroups.Test.DummyLieGroup()
         G2 = G × G
         G3 = G × G × G
