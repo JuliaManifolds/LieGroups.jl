@@ -17,7 +17,7 @@ function angles_4d_skew_sym_matrix(A)
         halfb = (A[1, 2]^2 + A[1, 3]^2 + A[2, 3]^2 + A[1, 4]^2 + A[2, 4]^2 + A[3, 4]^2) / 2
         c = (A[1, 2] * A[3, 4] - A[1, 3] * A[2, 4] + A[1, 4] * A[2, 3])^2
     end
-    sqrtdisc = sqrt(halfb^2 - c)
+    sqrtdisc = sqrt(max(halfb^2 - c, zero(halfb)))
     return sqrt(halfb + sqrtdisc), sqrt(halfb - sqrtdisc)
 end
 
@@ -119,6 +119,6 @@ computed from ``x = cos(θ)``.
     elseif x <= -1
         zero(x)
     else
-        sqrt(1 - x^2) / acos(x)
+        sqrt((1 - x) * (1 + x)) / acos(x)
     end
 end

@@ -17,4 +17,11 @@ using LieGroups, Test
     # Special cases of the safe `usinc`
     @test LieGroups.usinc_from_cos(-1.004) == 0
     @test LieGroups.usinc_from_cos(1.004) == 1.0
+    # accuracy near θ = 0, compared with the formula evaluated in BigFloat
+    x = cos(1.0e-4)
+    θ = acos(big(x))
+    @test LieGroups.usinc_from_cos(x) ≈ sin(θ) / θ rtol = 4 * eps()
+    # an isoclinic element of 𝔰𝔬(4): X^2 = -0.27I, so both angles are √0.27
+    X = [0.0 -0.3 0.3 -0.3; 0.3 0.0 -0.3 -0.3; -0.3 0.3 0.0 -0.3; 0.3 0.3 0.3 0.0]
+    @test all(LieGroups.angles_4d_skew_sym_matrix(X) .≈ sqrt(0.27))
 end

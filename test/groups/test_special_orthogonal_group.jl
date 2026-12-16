@@ -41,7 +41,8 @@ using LinearAlgebra: I
         :repr => "SpecialOrthogonalGroup(2)", :lie_bracket => zero(X1), :atol => 1.0e-10
     )
     Gf = SpecialOrthogonalGroup(2; parameter = :field)
-    LieGroups.Test.test_lie_group(Gf, properties, expectations)
+    expectations_f = merge(expectations, Dict(:repr => "SpecialOrthogonalGroup(2; parameter=:field)"))
+    LieGroups.Test.test_lie_group(Gf, properties, expectations_f)
     push!(properties[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(G, properties, expectations)
     #
@@ -63,9 +64,23 @@ using LinearAlgebra: I
     )
     expectations2 = Dict(:repr => "SpecialOrthogonalGroup(3)", :atols => Dict(exp => 1.0e-14))
     Hf = SpecialOrthogonalGroup(3; parameter = :field)
-    LieGroups.Test.test_lie_group(Hf, properties2, expectations2)
+    expectations2_f = merge(expectations2, Dict(:repr => "SpecialOrthogonalGroup(3; parameter=:field)"))
+    LieGroups.Test.test_lie_group(Hf, properties2, expectations2_f)
     push!(properties2[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
+    Y_s = [0.0 0.0 0.0; 0.0 0.0 -1.0e-8; 0.0 1.0e-8 0.0]
+    @test isapprox(jacobian_exp(H, Y_s), I - Y_s / 2 + Y_s^2 / 6; atol = 1.0e-15)
+    Y_m = [0.0 0.0 0.0; 0.0 0.0 -2.0e-4; 0.0 2.0e-4 0.0]
+    @test isapprox(jacobian_exp(H, Y_m), I - Y_m / 2 + Y_m^2 / 6 - Y_m^3 / 24; atol = 1.0e-15)
+    Y_b = big.(Y3)
+    θ_b = sqrt(Y_b[3, 2]^2 + Y_b[1, 3]^2 + Y_b[2, 1]^2)
+    g_b = I + sin(θ_b) / θ_b * Y_b + (1 - cos(θ_b)) / θ_b^2 * Y_b^2
+    @test isapprox(exp(H, Y_b), g_b; atol = 1.0e-60)
+    Y_t = [0.0 0.0 0.0; 0.0 0.0 -1.0e-170; 0.0 1.0e-170 0.0]
+    @test exp(H, Y_t) == I + Y_t
+    # the in-place exponential may overwrite its argument
+    Y = copy(Y3)
+    @test exp!(H, Y, Y) ≈ exp(Y3)
     # One special case – maybe add to test suite?
     # Hit cosθ = -1
     e = Identity(H)
@@ -73,6 +88,12 @@ using LinearAlgebra: I
     X_e = [0.0 0.0 0.0; 0.0 0.0 -π; 0.0 π 0.0]
     @test isapprox(LieAlgebra(H), log(H, g_e), X_e)
     @test isapprox(H, exp(H, X_e), g_e)
+    # angles just below π about both orientations of the axis
+    for s in (1, -1)
+        θ = s * (π - 1.0e-4)
+        g_θ = [cos(θ) -sin(θ) 0.0; sin(θ) cos(θ) 0.0; 0.0 0.0 1.0]
+        @test isapprox(LieAlgebra(H), log(H, g_θ), [0.0 -θ 0.0; θ 0.0 0.0; 0.0 0.0 0.0])
+    end
     #
     #
     # SO(4)
@@ -82,10 +103,10 @@ using LinearAlgebra: I
     j3 = LieGroups.Test.rotation_matrix(4, 4, 1, π / 4) * LieGroups.Test.rotation_matrix(4, 4, 2, π / 8)
     Z1 = [0.0 0.1 0.0 0.0; -0.1 0.0 0.0 0.0; 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
     Z2 = [0.0 0.0 0.2 0.0; 0.0 0.0 0.0 0.0; -0.2 0.0 0.0 0.0; 0.0 0.0 0.0 0.0]
-    Z3 = [0.0 0.1 0.0 0.3; 0.0 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
+    Z3 = [0.0 0.1 0.0 0.3; -0.1 0.0 -0.4 0.0; 0.0 0.4 0.0 0.0; -0.3 0.0 0.0 0.0]
     # Test only specialized functions here
     properties3 = Dict(
-        :Name => "The orthogonal group SO(4) – specialized functions",
+        :Name => "The special orthogonal group SO(4) – specialized functions",
         :Points => [j1, j2, j3],
         :Vectors => [Z1, Z2, Z3],
         :Functions => [exp, hat, log, show, vee],
@@ -93,7 +114,6 @@ using LinearAlgebra: I
     expectations3 = Dict(:repr => "SpecialOrthogonalGroup(4)", :atols => Dict(exp => 1.0e-14))
     LieGroups.Test.test_lie_group(J, properties3, expectations3)
     @testset "𝔰𝔬(4) edge cases" begin
-        e = Identity(J)
         𝔧 = LieAlgebra(J)
         X = zero_vector(𝔧)
         d = vee(𝔧, X)
@@ -109,6 +129,12 @@ using LinearAlgebra: I
                 p2 = exp(J, log(J, p))
                 @test isapprox(J, p, p2; atol = 1.0e-6)
             end
+        end
+        # an angle just below π in both orientations, in a coordinate plane and in another plane
+        Qp = LieGroups.Test.rotation_matrix(4, 3, 1, π / 5) * LieGroups.Test.rotation_matrix(4, 4, 2, π / 7)
+        for θ in (π - 1.0e-9, -(π - 1.0e-9)), Q in (I, Qp)
+            Xθ = Q * [0.0 -θ 0.0 0.0; θ 0.0 0.0 0.0; 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0] * Q'
+            @test isapprox(log(J, Q * LieGroups.Test.rotation_matrix(4, 2, 1, θ) * Q'), Xθ; atol = 1.0e-12)
         end
     end
 
@@ -136,16 +162,20 @@ using LinearAlgebra: I
         k2 = similar(k)
         retract!(G, k2, g, X, drm)
         @test isapprox(G, k, k2)
+        # the default retraction of the rotations is the exponential map
+        @test isapprox(G, k, exp(G, g, X))
 
         Y = inverse_retract(G, g, k, dirm)
         @test is_point(𝔤, Y; error = :error)
         @test isapprox(𝔤, X, Y)
         Y2 = similar(Y)
         inverse_retract!(G, Y2, g, k, dirm)
-        @test isapprox(G, Y, Y2)
+        @test isapprox(𝔤, Y, Y2)
 
         Z = vector_transport_to(G, g, X, h, dvm)
         @test is_point(𝔤, Z; error = :error)
+        # SO(2) is Abelian, so the parallel transport keeps the Lie algebra element
+        @test isapprox(𝔤, Z, X)
 
         Z2 = similar(Z)
         vector_transport_to!(G, Z2, g, X, h, dvm)

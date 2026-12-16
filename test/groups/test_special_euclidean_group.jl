@@ -41,7 +41,7 @@ include("jacobian_exp_series_reference.jl")
         X3 = [0.0 0.1 1.0; -0.1 0.0 0.0; 0.0 0.0 0.0]
         XL1 = ArrayPartition([0.0 -0.23; 0.23 0.0], [0.0, 1.0])
         XL2 = ArrayPartition([0.0 0.3; -0.3 0.0], [1.0, 1.0])
-        XL3 = ArrayPartition([9.0 0.1; -0.1 0.0], [1.0, 0.0])
+        XL3 = ArrayPartition([0.0 0.1; -0.1 0.0], [1.0, 0.0])
         gA = [g1, g2, g3]
         gM = SpecialEuclideanMatrixPoint.(gA)
         gP = [gL1, gL2, gL3]
@@ -67,10 +67,6 @@ include("jacobian_exp_series_reference.jl")
             )
             LieGroups.Test.test_lie_group(G, properties, expectations)
             @test ManifoldsBase.tangent_vector_type(G, typeof(pts[1])) == typeof(vec[1])
-            @test ManifoldsBase.tangent_vector_type(G, SpecialEuclideanMatrixPoint) ==
-                SpecialEuclideanMatrixTangentVector
-            @test ManifoldsBase.tangent_vector_type(G, SpecialEuclideanProductPoint) ==
-                SpecialEuclideanProductTangentVector
             @test ManifoldsBase.tangent_vector_type(G, SpecialEuclideanMatrixPoint) ==
                 SpecialEuclideanMatrixTangentVector
             @test ManifoldsBase.tangent_vector_type(G, SpecialEuclideanProductPoint) ==
@@ -104,7 +100,7 @@ include("jacobian_exp_series_reference.jl")
         gR3 = ArrayPartition([1.0, 1.0], [1.0 0.0; 0.0 1.0])
         XR1 = ArrayPartition([0.0, 1.0], [0.0 -0.23; 0.23 0.0])
         XR2 = ArrayPartition([1.0, 1.0], [0.0 0.3; -0.3 0.0])
-        XR3 = ArrayPartition([1.0, 0.0], [9.0 -0.1; 0.1 0.0])
+        XR3 = ArrayPartition([1.0, 0.0], [0.0 0.1; -0.1 0.0])
         gS = [gR1, gR2, gR3]
         gT = SpecialEuclideanProductPoint.(gS)
         XS = [XR1, XR2, XR3]
@@ -180,7 +176,7 @@ include("jacobian_exp_series_reference.jl")
             )
             LieGroups.Test.test_lie_group(G, properties, expectations)
 
-            @testset "diff_left_compose" begin
+            @testset "diff_left_compose and diff_right_compose" begin
                 for i in eachindex(vec)
                     Y = convert(SpecialEuclideanMatrixTangentVector, diff_left_compose(G, Identity(G), pts[i], vec[i]))
                     @test Y.value ≈ expected_diff_left_compose_id[i]
