@@ -88,6 +88,7 @@ _doc_jacobian_exp_SO2 = """
 Compute Jacobian of the Lie group exponential in a basis of the Lie algebra on the [`SpecialOrthogonalGroup`](@ref)`(2)` manifold.
 
 It is equal to matrix ``[1]``, see [SolaDerayAtchuthan:2021](@cite), Appendix A.
+The same holds on the [`OrthogonalGroup`](@ref)`(2)`, which has the same Lie algebra.
 """
 
 @doc "$(_doc_jacobian_exp_SO2)"
@@ -95,7 +96,7 @@ jacobian_exp(::SpecialOrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{2}}}, X,
 
 @doc "$(_doc_jacobian_exp_SO2)"
 function jacobian_exp!(
-        ::SpecialOrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{2}}}, J::AbstractMatrix, X, ::DefaultLieAlgebraOrthogonalBasis
+        ::CommonUnitarySubGroup{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{2}}}, J::AbstractMatrix, X, ::DefaultLieAlgebraOrthogonalBasis
     )
     J .= 1
     return J
@@ -113,13 +114,14 @@ J = 𝕀 + \frac{\cos(θ) - 1}{θ^2} X + \frac{θ - \sin(θ)}{θ^3} X^2,
 
 where ``θ`` is the norm of `X`.
 It is adapted from [Chirikjian:2012](@cite), Eq. (10.86), to `LieGroups.jl` conventions.
+The same holds on the [`OrthogonalGroup`](@ref)`(3)`, which has the same Lie algebra.
 """
 
 @doc "$(_doc_jacobian_exp_SO3)"
 jacobian_exp(M::SpecialOrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{3}}}, X, basis = DefaultLieAlgebraOrthogonalBasis())
 
 @doc "$(_doc_jacobian_exp_SO3)"
-function jacobian_exp!(M::SpecialOrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{3}}}, J::AbstractMatrix, X, ::DefaultLieAlgebraOrthogonalBasis)
+function jacobian_exp!(M::CommonUnitarySubGroup{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{3}}}, J::AbstractMatrix, X, ::DefaultLieAlgebraOrthogonalBasis)
     θ = norm(LieAlgebra(M), X) / sqrt(2)
     copyto!(J, I)
     if θ ≉ 0
@@ -150,8 +152,8 @@ ManifoldsBase.log!(::SpecialOrthogonalGroup{ManifoldsBase.TypeParameter{Tuple{4}
 
 #
 # Since the manifold also uses the Lie algebra to represent tangent vectors push forward and pull back are the identity.
-pull_back_tangent!(::SpecialOrthogonalGroup, Y, g, X; kwargs...) = copyto!(Y, X)
-push_forward_tangent!(::SpecialOrthogonalGroup, Y, g, X; kwargs...) = copyto!(Y, X)
+pull_back_tangent!(::CommonUnitarySubGroup, Y, g, X; kwargs...) = copyto!(Y, X)
+push_forward_tangent!(::CommonUnitarySubGroup, Y, g, X; kwargs...) = copyto!(Y, X)
 
 function Base.show(io::IO, G::SpecialOrthogonalGroup)
     size = get_parameter(G.manifold.size)[1]

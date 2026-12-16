@@ -41,6 +41,8 @@ using ManifoldsBase: ℝ, ℂ, ℍ
         G2 = UnitaryGroup(2; parameter = :field)
         expectations2 = Dict(:repr => "UnitaryGroup(2; parameter=:field)", :atol => 1.0e-14)
         LieGroups.Test.test_lie_group(G2, properties, expectations2)
+        rm = BaseManifoldRetraction(ExponentialRetraction())
+        @test isapprox(G, retract(G, g1, X3, rm), exp(G, g1, X3))
     end
     @testset "Quaternion Unitary group (Numbers)" begin
         G = UnitaryGroup(1, ℍ)

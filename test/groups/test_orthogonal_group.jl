@@ -28,6 +28,9 @@ using StaticArrays
     )
     expectations = Dict(:repr => "OrthogonalGroup(2)", :atols => Dict(log => 1.0e-15))
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    @test jacobian_exp(G, X1) == [1.0;;]
+    rm = BaseManifoldRetraction(ExponentialRetraction())
+    @test isapprox(G, retract(G, g1, X1, rm), exp(G, g1, X1))
 
     @testset "StaticArrays specializations for O(2)" begin
         ps = SMatrix{2, 2, Float64}(I)
@@ -72,6 +75,7 @@ using StaticArrays
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
     @testset "O(3) special cases" begin
         @test is_identity(H, exp(H, zeros(3, 3)))
+        @test jacobian_exp(H, Y3) == jacobian_exp(SpecialOrthogonalGroup(3), Y3)
         @test_throws DomainError log(H, [-1.0 0.0 0.0; 0.0 -1.0 0.0; 0.0 0.0 -1.0])
         @test_throws DomainError log(H, [0.0 1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0])
     end

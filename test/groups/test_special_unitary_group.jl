@@ -1,4 +1,4 @@
-using LieGroups, Random, Test
+using LieGroups, ManifoldsBase, Random, Test
 
 @testset "Special Unitary Group" begin
     G = SpecialUnitaryGroup(2)
@@ -36,4 +36,6 @@ using LieGroups, Random, Test
     )
     expectations = Dict(:repr => "SpecialUnitaryGroup(2)")
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    rm = BaseManifoldRetraction(ExponentialRetraction())
+    @test isapprox(G, retract(G, g1, X3, rm), exp(G, g1, X3))
 end
