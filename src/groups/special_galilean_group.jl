@@ -16,8 +16,8 @@ See [Kelly:2025; section 4.1](@cite).
 """
 function LieGroups.apply!(A::GroupAction{RotationBoostAction}, k, g, h)
     G = A.group
-    R = submanifold_component(G, g, Val(1))
-    v = submanifold_component(G, g, Val(2))
+    R = submanifold_component(G, g, :Rotation)
+    v = submanifold_component(G, g, :Translation)
 
     H = A.manifold
     p = submanifold_component(H, h, Val(1))
@@ -29,6 +29,11 @@ function LieGroups.apply!(A::GroupAction{RotationBoostAction}, k, g, h)
     k_t = submanifold_component(H, k, Val(2))
     k_t .= t
     return k
+end
+
+# the identity leaves every event unchanged
+function LieGroups.apply!(A::GroupAction{RotationBoostAction}, k, ::Identity, h)
+    return copyto!(A.manifold, k, h)
 end
 
 const LeftSpecialGalileanGroupOperation = LeftSemidirectProductGroupOperation{
@@ -65,11 +70,11 @@ Construct the special Galilean group SGal(n) as a nested semidirect product:
 where ``R ∈ SO(n)`` are spatial rotations, ``v ∈ ℝⁿ`` are velocity boosts, and ``(p, t) ∈ (ℝⁿ × ℝ)`` are the (position, time) events.
 The affine representation of the group is given by the matrix:
 ```math
-\\mathrm{SGal}(3) = \\begin{bmatrix}
+\\mathrm{SGal}(n) = \\begin{bmatrix}
 R & v & p \\\\
 0 & 1 & t \\\\
 0 & 0 & 1
-\\end{bmatrix} \\subset \\mathbb{R}^{5\\times 5}
+\\end{bmatrix} \\subset \\mathbb{R}^{(n+2)\\times (n+2)}
 ```
 And the ArrayPartition representation as:
 ``((R, v), (p, t))``
@@ -100,8 +105,8 @@ end
 # doc strings
 
 _doc_SGal3_exp = """
-    LieGroups.exp(M::SpecialGalileanGroup, X)
-    LieGroups.exp!(M::SpecialGalileanGroup, h, X)
+    LieGroups.exp(G::SpecialGalileanGroup, X)
+    LieGroups.exp!(G::SpecialGalileanGroup, g, X)
 
 Compute the Lie group exponential function on the [`SpecialGalileanGroup`](@ref)`(3)`,
 where `X` is an element of the Lie algebra.
@@ -136,7 +141,7 @@ E = \\tfrac12 I_3
 ``\\boldsymbol{\\phi}=\\phi \\mathbf{u}`` is the angle-axis rotation parameterization with
 ``\\phi = \\|\\boldsymbol{\\phi}\\|`` and ``\\mathbf{u} = \\boldsymbol{\\phi}/\\phi``. 
 
-The computation can be done in-place of `h`.
+The computation can be done in-place of `g`.
 """
 
 @doc "$(_doc_SGal3_exp)"
@@ -150,13 +155,25 @@ LieGroups.exp(
 )
 
 _doc_SGal3_log = """
-    LieGroups.log(M::SpecialGalileanGroup, g)
-    LieGroups.log!(M::SpecialGalileanGroup, X, g)
+    LieGroups.log(G::SpecialGalileanGroup, g)
+    LieGroups.log!(G::SpecialGalileanGroup, X, g)
 
 Compute the Lie group logarithm function on the [`SpecialGalileanGroup`](@ref)`(3)`,
 where `g` is a group element.
 
 The closed-form expression from [Kelly:2025; section 6](@cite) is used.
+For ``g = ((R, v), (p, t))`` it reads
+
+```math
+\\log g
+= \\begin{bmatrix}
+\\boldsymbol{\\phi}^\\wedge & D^{-1}v & D^{-1}(p - E D^{-1} v t) \\\\
+0 & 0 & t \\\\
+0 & 0 & 0
+\\end{bmatrix},
+```
+where ``\\boldsymbol{\\phi}^\\wedge = \\log_{\\mathrm{SO}(3)} R`` and ``D``, ``E`` are the matrices
+of the exponential function, evaluated at ``\\boldsymbol{\\phi}``.
 
 The computation can be done in-place of `X`.
 """
@@ -353,4 +370,9 @@ function _sgal3_MN₁(wx, ux, ux², φ, sφ, cφ)
         ((φ - sφ) / φ^2) .* (ux * wx .+ wx * ux) .+
         ((2 - φ * sφ - 2cφ) / φ^2) .* (ux * wx * ux) .+
         ((2φ + φ * cφ - 3sφ) / φ^2) .* (ux * wx * ux²)
+end
+
+function Base.show(io::IO, G::SpecialGalileanGroup)
+    n = get_parameter(G.manifold[1][1].size)[1]
+    return print(io, "SpecialGalileanGroup($(n))")
 end
