@@ -88,3 +88,22 @@ CircleGroup(::Union{ManifoldsBase.AbstractNumbers, Circle, Euclidean, Sphere})
 #
 #
 # Common definitions
+
+@doc raw"""
+    injectivity_radius(G)
+
+Return the injectivity radius of the Lie group exponential on the [`CircleGroup`](@ref) `G`,
+which is ``π`` in each of the three representations.
+"""
+function ManifoldsBase.injectivity_radius(
+        ::Union{_ComplexCircleGroup, _PlanarCircleGroup, _RealCircleGroup}
+    )
+    return π
+end
+
+# the circle is flat in all three representations
+function ManifoldsBase.is_flat(
+        ::Union{_ComplexCircleGroup, _PlanarCircleGroup, _RealCircleGroup}
+    )
+    return true
+end

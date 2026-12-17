@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `push_forward_tangent` and `pull_back_tangent` for `ProductLieGroup` and `PowerLieGroup`.
 * `is_flat` and `injectivity_radius` for `ProductLieGroup`, `PowerLieGroup`, and `ValidationLieGroup`, computed from the factors or the wrapped Lie group.
 * `push_forward_tangent` and `pull_back_tangent` for `OrthogonalGroup`, `UnitaryGroup` and `SpecialUnitaryGroup`.
+* `injectivity_radius` for the `TranslationGroup` and the three representations of the `CircleGroup`.
+* `is_flat` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 
 ### Fixed
 
@@ -49,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
 * `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
 * `log` on `SpecialOrthogonalGroup(3)` and `OrthogonalGroup(3)` is accurate to machine precision for small rotation angles.
+* `show` of `TranslationGroup` and `GeneralLinearGroup` prints `parameter=:field` when the size is stored in a field.
 
 ## [0.1.12] 2026-08-24
 

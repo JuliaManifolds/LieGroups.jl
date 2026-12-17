@@ -43,6 +43,8 @@ using ManifoldsBase: ℂ
         @test_throws DomainError is_point(
             G, Identity(AdditionGroupOperation()); error = :error
         )
+        @test repr(GeneralLinearGroup(2; parameter = :field)) ==
+            "GeneralLinearGroup(2; field=ℝ, parameter=:field)"
     end
 
     @testset "GL(1, 𝔽) special cases" begin
