@@ -10,14 +10,14 @@ LieGroups._check_matrix_affine(::ArrayPartition, ::Int; kwargs...) = nothing
 function LieGroups.apply!(
         ::GroupAction{LeftMultiplicationGroupAction, <:LieGroups.LeftSpecialEuclideanGroup, <:LieGroups.Euclidean}, q, g::ArrayPartition, p
     )
-    mul!(q, g.x[1], p)
+    Base.mightalias(q, p) ? (q .= g.x[1] * p) : mul!(q, g.x[1], p)
     q .+= g.x[2]
     return q
 end
 function LieGroups.apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.RightSpecialEuclideanGroup, <:LieGroups.Euclidean}, q, g::ArrayPartition, p
     )
-    mul!(q, g.x[2], p)
+    Base.mightalias(q, p) ? (q .= g.x[2] * p) : mul!(q, g.x[2], p)
     q .+= g.x[1]
     return q
 end
@@ -26,14 +26,14 @@ function LieGroups.diff_apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.LeftSpecialEuclideanGroup, <:LieGroups.Euclidean},
         Y, g::ArrayPartition, p, X
     )
-    mul!(Y, g.x[1], X)
+    Base.mightalias(Y, X) ? (Y .= g.x[1] * X) : mul!(Y, g.x[1], X)
     return Y
 end
 function LieGroups.diff_apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.RightSpecialEuclideanGroup, <:LieGroups.Euclidean},
         Y, g::ArrayPartition, p, X
     )
-    mul!(Y, g.x[2], X)
+    Base.mightalias(Y, X) ? (Y .= g.x[2] * X) : mul!(Y, g.x[2], X)
     return Y
 end
 #
@@ -168,6 +168,14 @@ function ManifoldsBase.exp!(
     return g
 end
 
+# any other dimension or size parameter: the exponential of the matrix representation
+function ManifoldsBase.exp!(G::SpecialEuclideanGroup, g::ArrayPartition, X::ArrayPartition)
+    A = exp(G, convert(AbstractMatrix, SpecialEuclideanProductTangentVector(X)))
+    copyto!(submanifold_component(G, g, :Rotation), submanifold_component(G, A, :Rotation))
+    copyto!(submanifold_component(G, g, :Translation), submanifold_component(G, A, :Translation))
+    return g
+end
+
 function Base.getindex(
         g::ArrayPartition,
         G::SpecialEuclideanGroup,
@@ -229,6 +237,14 @@ function ManifoldsBase.log!(
         g::ArrayPartition,
     )
     LieGroups._log_SE3!(G, X, g)
+    return X
+end
+
+# any other dimension or size parameter: the logarithm of the matrix representation
+function ManifoldsBase.log!(G::SpecialEuclideanGroup, X::ArrayPartition, g::ArrayPartition)
+    A = log(G, convert(AbstractMatrix, SpecialEuclideanProductPoint(g)))
+    copyto!(submanifold_component(G, X, :Rotation), submanifold_component(G, A, :Rotation))
+    copyto!(submanifold_component(G, X, :Translation), submanifold_component(G, A, :Translation))
     return X
 end
 

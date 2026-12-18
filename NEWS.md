@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `is_flat` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 * `diff_conjugate` on the `SpecialGalileanGroup`. With it `adjoint` and `jacobian_conjugate` work there.
 * `LieGroups.Test.test_inv_compose` tests aliased input, controlled by a `test_aliased` keyword.
+* `diff_conjugate` and `diff_inv` on the `SpecialEuclideanGroup`. With them `adjoint` and `jacobian_conjugate` work there.
 
 ### Fixed
 
@@ -92,6 +93,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `exp!` and `log!` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)`, and `exp!` on `SpecialGalileanGroup(3)`, are correct when the output shares memory with the input.
 * `hat` and `get_vector` in the `DefaultLieAlgebraOrthogonalBasis` keep an element type of the coordinates that is wider than that of the group, for example `BigFloat`.
 * `log` on `SpecialEuclideanGroup(3)` fixed for rotations by π and for rotation angles close to π.
+* The action of the `SpecialEuclideanGroup` on `Euclidean` accepts all point representations and the `Identity`, and `apply!` and `diff_apply!` may write into their input.
+* `apply` of `ColumnwiseGroupAction(LeftMultiplicationGroupAction())` with a `SpecialEuclideanGroup` moves each column by the rotation and the translation.
+* `log` on `SpecialEuclideanGroup` throws a `DomainError` at a rotation by π, where the logarithm is not unique, instead of an `InexactError`.
+* `diff_left_compose!` on the `SpecialEuclideanGroup` accepts the `Identity` as its second point.
+* `show` of the `SpecialEuclideanGroup` prints `parameter=:field` for the field variant.
+* `zero_vector!` on the Lie algebra of the `SpecialEuclideanGroup` accepts a `SpecialEuclideanMatrixTangentVector` and a `SpecialEuclideanProductTangentVector`.
+* `exp` and `log` on the `SpecialEuclideanGroup` accept `ArrayPartition` elements in every dimension and with `parameter=:field`.
+* `g[G, i]` with an integer `i` on the `SpecialEuclideanGroup` and its Lie algebra returns the `i`-th factor also for matrices, the point and tangent vector types, and the `Identity`.
+* `jacobian_exp` on `SpecialEuclideanGroup(2)` keeps its accuracy for rotation angles just above 10⁻⁴.
+* `jacobian_exp` on `SpecialEuclideanGroup(3)` uses the correct small-angle expansion and keeps its accuracy for rotation angles around 10⁻⁴.
+* `exp` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)` keeps full precision for small rotation angles, keeps the precision of `BigFloat`, and is finite for tiny rotation angles.
 
 ## [0.1.12] 2026-08-24
 

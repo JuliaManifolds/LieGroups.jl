@@ -26,7 +26,7 @@ The special Euclidean group ``$(_math(:SE))(n) = $(_math(:SO))(n) ⋉ $(_math(:T
 
 It is the Lie group consisting of the
 [`LeftSemidirectProductGroupOperation`](@ref) of the [`SpecialOrthogonalGroup`](@ref) and the
-[`TranslationGroup`](@ref) together with the [`GroupOperationAction`](@ref)`{`[`LeftGroupOperationAction`](@ref)`}`.
+[`TranslationGroup`](@ref) together with the [`LeftMultiplicationGroupAction`](@ref) of the rotations on the translations.
 
 To be precise, the group operation is defined on ``$(_math(:SO))(n) ⋉ $(_math(:T))(n)`` as follows:
 
@@ -34,12 +34,12 @@ To be precise, the group operation is defined on ``$(_math(:SO))(n) ⋉ $(_math(
 (r_1, t_1) ⋅ (r_2, t_2) = (r_1$(_math(:∘))r_2, t_1 + r_1$(_math(:⋅))t_2),
 ```
 
-where ``r_1,r_2 ∈ $(_math(:SO))(n)`` and ``t_1,t_2 ∈ $(_math(:T))(n)``
+where ``r_1,r_2 ∈ $(_math(:SO))(n)`` and ``t_1,t_2 ∈ $(_math(:T))(n)``.
 
-Analogously you can write this on elements of ``$(_math(:SO))(n) ⋊ $(_math(:T))(n)`` as
+Analogously you can write this on elements of ``$(_math(:T))(n) ⋊ $(_math(:SO))(n)`` as
 
 ```math
-(t_1, r_1) ⋅ (t_2, r_2) = (t_1 + r_1$(_math(:⋅))s_2, r_1$(_math(:∘))r_2)
+(t_1, r_1) ⋅ (t_2, r_2) = (t_1 + r_1$(_math(:⋅))t_2, r_1$(_math(:∘))r_2)
 ```
 
 Both these cases can be represented in a single matrix in [affine form](https://en.wikipedia.org/wiki/Affine_group#Matrix_representation)
@@ -67,8 +67,8 @@ constructor is equivalent to the second.
 All keyword arguments in `kwargs...` are passed on to [`Rotations`](@extref `Manifolds.Rotations`) as well.
 
 The default representation for ``$(_math(:SE))(n)`` is the affine form. Alternatively
-you can use the `ArrayPartition` from [`RecursiveArrayTools.jl`](https://docs.sciml.ai/RecursiveArrayTools/stable/) to work on ``(r,t)``.
-or for ``$(_math(:T))(n) ⋊ $(_math(:SO))(n)`` using the `ArrayPartition`s ``(t,r)``;
+you can use the `ArrayPartition` from [`RecursiveArrayTools.jl`](https://docs.sciml.ai/RecursiveArrayTools/stable/) to work on ``(r,t)``,
+or for ``$(_math(:T))(n) ⋊ $(_math(:SO))(n)`` using the `ArrayPartition`s ``(t,r)``,
 which corresponds to setting `variant=:right` in the first constructor.
 """
 const SpecialEuclideanGroup{T} = Union{<:LeftSpecialEuclideanGroup{T}, <:RightSpecialEuclideanGroup{T}}
@@ -78,7 +78,7 @@ const SpecialEuclideanGroupOperation = Union{<:LeftSpecialEuclideanGroupOperatio
 """
     SpecialEuclideanMatrixPoint <: AbstractLieGroupPoint
 
-represent a point on some [`AbstractLieGroup`](@ref) by an [affine matrix](https://en.wikipedia.org/wiki/Affine_group#Matrix_representation).
+Represent a point on some [`AbstractLieGroup`](@ref) by an [affine matrix](https://en.wikipedia.org/wiki/Affine_group#Matrix_representation).
 
 ```math
 $(_tex(:pmatrix, "M & v", "$(_tex(:vec, "0"))_n^{$(_tex(:transp))} & 1")) ∈ ℝ^{(n+1)×(n+1)},
@@ -93,7 +93,7 @@ end
 """
     SpecialEuclideanMatrixTangentVector <: AbstractLieAlgebraTangentVector
 
-represent a tangent vector on some [`AbstractLieGroup`](@ref) by a matrix of the form
+Represent a tangent vector on some [`AbstractLieGroup`](@ref) by a matrix of the form
 
 ```math
 $(_tex(:pmatrix, "M & v", "$(_tex(:vec, "0"))_n^{$(_tex(:transp))} & 0")) ∈ ℝ^{(n+1)×(n+1)},
@@ -101,7 +101,7 @@ $(_tex(:qquad)) M ∈ ℝ^{n×n}, v ∈ $(_math(:T))(n),
 ```
 where ``$(_tex(:vec, "0"))_n ∈ ℝ^n`` denotes the vector containing zeros.
 
-While this tangent vector itself is not an affine matrix itself, it can be used for the Lie algebra of the affine group
+While this tangent vector is not an affine matrix itself, it can be used for the Lie algebra of the affine group.
 """
 struct SpecialEuclideanMatrixTangentVector{T} <: AbstractLieAlgebraTangentVector
     value::T
@@ -135,7 +135,7 @@ end
 """
     SpecialEuclideanProductPoint <: AbstractLieGroupPoint
 
-Represent a point on a Lie group (explicitly) as a point that consists of components
+Represent a point on a Lie group (explicitly) as a point that consists of components.
 """
 struct SpecialEuclideanProductPoint{T} <: AbstractLieGroupPoint
     value::T
@@ -181,13 +181,13 @@ function SpecialEuclideanGroup(n::Int; variant::Symbol = :left, kwargs...)
     SOn = SpecialOrthogonalGroup(n; kwargs...)
     Tn = TranslationGroup(n; kwargs...)
     variant ∉ (:left, :right) && error(
-        "SE(n) requires a  variant ∉ [:left, :right] but you provided `variant=:$variant`",
+        "SE(n) requires a variant ∈ [:left, :right] but you provided `variant=:$variant`",
     )
     return variant === :left ? SOn ⋉ Tn : Tn ⋊ SOn
 end
 
 function _check_matrix_affine(g, n; v = 1, kwargs...)
-    if !isapprox(g[end, :], [zeros(size(g, 2) - 1)..., v]; kwargs...)
+    if !isapprox(g[end, :], vcat(zeros(size(g, 2) - 1), v); kwargs...)
         return DomainError(g[end, :], "The last row of $g is not of form [0,..,0,$v].")
     end
     return nothing
@@ -341,7 +341,7 @@ end
     default_left_action(::SpecialOrthogonalGroup, ::TranslationGroup)
 
 Return the default [`AbstractGroupActionType`](@ref) for the special Euclidean group ``$(_math(:SO))(n) ⋉ $(_math(:T))(n)``,
-which is the [`LeftMultiplicationGroupAction`](@ref)
+which is the [`LeftMultiplicationGroupAction`](@ref).
 """
 default_left_action(::SpecialOrthogonalGroup, ::TranslationGroup) =
     LeftMultiplicationGroupAction()
@@ -350,17 +350,75 @@ default_left_action(::SpecialOrthogonalGroup, ::TranslationGroup) =
     default_right_action(::TranslationGroup, ::SpecialOrthogonalGroup)
 
 Return the default [`AbstractGroupActionType`](@ref) for the special Euclidean group ``$(_math(:T))(n) ⋊ $(_math(:SO))(n)``,
-which is the [`LeftMultiplicationGroupAction`](@ref)
+which is the [`LeftMultiplicationGroupAction`](@ref).
 """
 function default_right_action(::TranslationGroup, ::SpecialOrthogonalGroup)
     return LeftMultiplicationGroupAction()
 end
 
+_doc_diff_conjugate_SE = """
+    diff_conjugate(G::SpecialEuclideanGroup, g, h, X)
+    diff_conjugate!(G::SpecialEuclideanGroup, Y, g, h, X)
+
+Compute the differential of the [`conjugate`](@ref) ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1}``
+on the [`SpecialEuclideanGroup`](@ref), which does not depend on `h`.
+
+In matrix form it is ``Y = gXg^{-1}``, see [KolarMichorSlovak:1993; Sections 4.14 and 4.24](@cite),
+which reads for ``g = (R, t)`` and ``X = (Ω, v)``
+
+```math
+Y_R = RΩR^{$(_tex(:transp))}, $(_tex(:qquad)) Y_t = Rv - Y_Rt.
+```
+
+This computation can be done in-place of `Y`.
+"""
+
+@doc "$(_doc_diff_conjugate_SE)"
+diff_conjugate(::SpecialEuclideanGroup, g, h, X)
+
+@doc "$(_doc_diff_conjugate_SE)"
+function diff_conjugate!(G::SpecialEuclideanGroup, Y, g, h, X)
+    𝔤 = LieAlgebra(G)
+    init_constants!(𝔤, Y)
+    R = submanifold_component(G, g, :Rotation)
+    t = submanifold_component(G, g, :Translation)
+    A = R * submanifold_component(𝔤, X, :Rotation) * R'
+    Yt = submanifold_component(𝔤, Y, :Translation)
+    Yt .= R * submanifold_component(𝔤, X, :Translation) .- A * t
+    copyto!(submanifold_component(𝔤, Y, :Rotation), A)
+    return Y
+end
+function diff_conjugate!(::SpecialEuclideanGroup, Y, ::Identity, h, X)
+    copyto!(Y, X) # gXg⁻¹ = X for g = e
+    return Y
+end
+
+_doc_diff_inv_SE = """
+    diff_inv(G::SpecialEuclideanGroup, g, X)
+    diff_inv!(G::SpecialEuclideanGroup, Y, g, X)
+
+Compute the differential of the inverse ``ι(g) = g^{-1}`` on the [`SpecialEuclideanGroup`](@ref),
+which is ``Y = -gXg^{-1}``, the negative of [`diff_conjugate`](@ref),
+see [KolarMichorSlovak:1993; Corollary 4.3](@cite).
+
+This computation can be done in-place of `Y`.
+"""
+
+@doc "$(_doc_diff_inv_SE)"
+diff_inv(::SpecialEuclideanGroup, g, X)
+
+@doc "$(_doc_diff_inv_SE)"
+function diff_inv!(G::SpecialEuclideanGroup, Y, g, X)
+    diff_conjugate!(G, Y, g, g, X)
+    Y .*= -1
+    return Y
+end
+
 @doc raw"""
     diff_left_compose(G::SpecialEuclideanGroup, g, h, X)
 
-Compute the differential of left composition by `h` on [`SpecialEuclideanGroup`](@ref)
-for tangent vector `X` at `g`.
+Compute the differential of ``ρ_h(g) = g∘h`` with respect to `g` on the [`SpecialEuclideanGroup`](@ref)
+for a Lie algebra element `X`.
 
 Let
 ```math
@@ -371,7 +429,7 @@ X=\begin{pmatrix} X_{\mathrm{R}} & X_{\mathrm{t}}\\[4pt] 0 & 0\end{pmatrix},
 where ``R\in SO(n)``, ``t\in\mathbb{R}^n``, ``X_{\mathrm{R}}`` is the skew-symmetric rotation block and ``X_{\mathrm{t}}`` the translation column.
 Then the differential is the adjoint action by ``h^{-1}``:
 ```math
-\mathrm{D}λ_h(X)=h^{-1}Xh=
+\mathrm{d}ρ_h(g)[X]=h^{-1}Xh=
 \begin{pmatrix}
 R^\top X_{\mathrm{R}} R & R^\top\bigl(X_{\mathrm{R}}\,t + X_{\mathrm{t}}\bigr)\\[4pt]
 0 & 0
@@ -399,13 +457,17 @@ function diff_left_compose!(G::SpecialEuclideanGroup, Y, g, h, X)
     Yt .= A * t .+ R' * Xt
     return Y
 end
+function diff_left_compose!(G::SpecialEuclideanGroup, Y, g, ::Identity, X)
+    copyto!(Y, X) # h^{-1}Xh = X for h = e
+    return Y
+end
 
 
 @doc raw"""
     diff_right_compose(G::SpecialEuclideanGroup, g, h, X)
 
-Compute the differential of right composition by `h` on [`SpecialEuclideanGroup`](@ref)
-for tangent vector `X` at `g`, which is equal to `X`.
+Compute the differential of ``λ_g(h) = g∘h`` with respect to `h` on the [`SpecialEuclideanGroup`](@ref)
+for a Lie algebra element `X`, which is equal to `X`.
 """
 diff_right_compose(G::SpecialEuclideanGroup, g, h, X)
 
@@ -415,15 +477,15 @@ function diff_right_compose!(G::SpecialEuclideanGroup, Y, g, h, X)
 end
 
 _doc_exp_SE2_id = """
-    exp(G::SpecialEuclidean, X)
-    exp!(G::SpecialEuclidean, g, X)
+    exp(G::SpecialEuclideanGroup, X)
+    exp!(G::SpecialEuclideanGroup, g, X)
 
 Compute the Lie group exponential function on the [`SpecialEuclideanGroup`](@ref) `G```=$(_math(:SE))(2)``
 using a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`)`{Tuple{2}}` for dispatch.
 
 The Lie algebra vector ``X = (Y, v) ∈ $(_math(:se))(2)`` consists of a rotation component ``Y ∈ $(_math(:so))(2)``
 and a translation component ``v ∈ $(_math(:t))(2)``, so we can use [`vee`](@ref) on ``$(_math(:SO))(2)``
-to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``)
+to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``).
 
 For ``α ≠ 0`` define
 ```math
@@ -462,7 +524,7 @@ function _exp_SE2!(G::SpecialEuclideanGroup{<:ManifoldsBase.TypeParameter{Tuple{
     v = submanifold_component(G, X, :Translation)
     R = submanifold_component(G, g, :Rotation)
     t = submanifold_component(G, g, :Translation)
-    α = norm(Y) / sqrt(2) # skew symmetric, so the norm counts everything “twice” in the sqrt.
+    α = abs(Y[2, 1]) # the rotation angle, vee on SO(2)
     SO2, T2 = _SOn_and_Tn(G)
     # compute out of place when the rotation blocks of `g` and `X` share memory
     Base.mightalias(R, Y) && return copyto!(g, exp(G, X))
@@ -472,7 +534,7 @@ function _exp_SE2!(G::SpecialEuclideanGroup{<:ManifoldsBase.TypeParameter{Tuple{
     else
         copyto!(R, LinearAlgebra.I)
         R .*= (sin(α) / α)
-        R .+= (1 - cos(α)) / α^2 .* Y
+        R .+= 2 * (sin(α / 2) / α)^2 .* Y # 1 - cos(α) = 2sin²(α/2) without cancellation
         copyto!(T2, t, R * v)
     end
     # compute exp(Y) in-place of R
@@ -480,21 +542,21 @@ function _exp_SE2!(G::SpecialEuclideanGroup{<:ManifoldsBase.TypeParameter{Tuple{
     return g
 end
 _doc_exp_SE3_id = """
-    exp(G::SpecialEuclidean, X)
-    exp!(G::SpecialEuclidean, g, X)
+    exp(G::SpecialEuclideanGroup, X)
+    exp!(G::SpecialEuclideanGroup, g, X)
 
 Compute the Lie group exponential function on the [`SpecialEuclideanGroup`](@ref) `G```=$(_math(:SE))(3)``
 using a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`)`{Tuple{3}}` for dispatch.
 
-Since ``X = (Y, v) ∈ $(_math(:se))(3)`` consists of a rotation component ``Y ∈ $(_math(:se))(3)`` and a translation component ``v ∈ $(_math(:t))(3)``,
-we can use [`vee`](@ref) on ``$(_math(:SO))(3)`` computing the coefficients norm to obtain the angle of rotation ``α``
+Since ``X = (Y, v) ∈ $(_math(:se))(3)`` consists of a rotation component ``Y ∈ $(_math(:so))(3)`` and a translation component ``v ∈ $(_math(:t))(3)``,
+we can use [`vee`](@ref) on ``$(_math(:SO))(3)`` and the norm of the coefficients to obtain the angle of rotation ``α``
 (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``).
 
 For ``α ≠ 0`` define
 ```math
 U_α = I_3 + $(_tex(:frac, "1-$(_tex(:cos))α", "α^2"))Y + $(_tex(:frac, "α-$(_tex(:sin))α", "α^3"))Y^2,
 ```
-and ``U_0 = I_3``, where ``I_2`` is the identity matrix.
+and ``U_0 = I_3``, where ``I_3`` is the identity matrix.
 
 Then the result ``g=(R,t)`` is given by
 ```math
@@ -527,7 +589,7 @@ function _exp_SE3!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{3}
     v = submanifold_component(G, X, :Translation)
     R = submanifold_component(G, g, :Rotation)
     t = submanifold_component(G, g, :Translation)
-    α = norm(Y) / sqrt(2) # skew symmetric, so the norm counts everything “twice” in the sqrt.
+    α = sqrt(Y[3, 2]^2 + Y[1, 3]^2 + Y[2, 1]^2) # the rotation angle, norm of vee on SO(3)
     SO3, T3 = _SOn_and_Tn(G)
     # compute out of place when the rotation blocks of `g` and `X` share memory
     Base.mightalias(R, Y) && return copyto!(g, exp(G, X))
@@ -536,8 +598,8 @@ function _exp_SE3!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{3}
         copyto!(T3, t, v) # U(α) is the identity
     else
         copyto!(R, LinearAlgebra.I)
-        R .+= ((1 - cos(α)) / α^2) .* Y
-        R .+= ((α - sin(α)) / α^3) .* Y^2
+        R .+= (2 * (sin(α / 2) / α)^2) .* Y # 1 - cos(α) = 2sin²(α/2) without cancellation
+        R .+= ((α - sin(α)) / α / α / α) .* Y^2 # α^3 underflows below 1e-108
         copyto!(T3, t, R * v)
     end
     # compute exp(Y) in-place of R
@@ -554,11 +616,13 @@ _doc_getindex_SE = """
     g[G::SpecialEuclideanGroup,s]
     getindex(g, G::SpecialEuclideanGroup, s)
     X[𝔤,s]
-    getindex(g, 𝔤, s)
+    getindex(X, 𝔤, s)
 
-Access sub-parts of a [`SpecialEuclideanGroup`](@ref) `G` or its Lie algebra `𝔤`.
+Access sub-parts of a [`SpecialEuclideanGroup`](@ref) `G` or its Lie algebra `𝔤`,
 where `s` can be an index `:Rotation`, `:Translation` to access the single parts.
 Use `:` to access all submanifold components as a unified tuple.
+An integer `1` or `2` accesses the first or the second factor of the semidirect product,
+which is the rotation for the left and the translation for the right variant.
 """
 
 @doc "$(_doc_getindex_SE)"
@@ -619,8 +683,8 @@ function identity_element!(::SpecialEuclideanGroup, q::AbstractMatrix)
 end
 
 _doc_init_constants = """
-    init_constants!(G::SpecialEuclidean, g)
-    init_Constants!(𝔰𝔢::LieAlgebra{ℝ, SpecialEuclideanGroupOperation, SpecialEuclidean}, X)
+    init_constants!(G::SpecialEuclideanGroup, g)
+    init_constants!(𝔰𝔢::LieAlgebra{ℝ, SpecialEuclideanGroupOperation, SpecialEuclideanGroup}, X)
 
 Initialize the constant elements of `g` or `X`.
 
@@ -629,7 +693,7 @@ that contains zeros, besides the diagonal element, which is ``g_{n+1,n+1} = 1``.
 
 The matrix representation of ``X∈$(_math(:se))(n)`` has a last row that contains zeros.
 
-this function sets these entries accordingly.
+This function sets these entries accordingly.
 
 Per default for other representations, this function does not change entries for them.
 """
@@ -707,6 +771,8 @@ This computation can be done in-place of `h`.
 Base.inv(G::SpecialEuclideanGroup, g)
 
 @doc "$(_doc_inv_SEn)"
+inv!(::SpecialEuclideanGroup, h, g)
+
 function _inv!(G::SpecialEuclideanGroup, h::AbstractMatrix, g::AbstractMatrix)
     init_constants!(G, h)
     _inv_SE!(G, h, g)
@@ -737,29 +803,29 @@ function is_identity(G::SpecialEuclideanGroup, g::AbstractMatrix; kwargs...)
 end
 
 _doc_log_SE2_id = """
-    log(G::SpecialEuclidean, g)
-    log!(G::SpecialEuclidean, X, g)
+    log(G::SpecialEuclideanGroup, g)
+    log!(G::SpecialEuclideanGroup, X, g)
 
 Compute the Lie group logarithm function on the [`SpecialEuclideanGroup`](@ref) `G```=$(_math(:SE))(2)``,
 and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`)`{Tuple{2}}` for dispatch.
 
 Since ``g=(R,t) ∈ $(_math(:SE))(2)`` consists of a rotation component ``R ∈ $(_math(:SO))(2)`` and a translation component ``t ∈ $(_math(:T))(2)``,
 we first compute ``Y = $(_tex(:log))_{$(_math(:SO))(2)}R``.
-Then we can use [`vee`](@ref) on ``$(_math(:SO))(2)`` to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``)
+Then we can use [`vee`](@ref) on ``$(_math(:SO))(2)`` to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``).
 
 For ``α ≠ 0`` define
 ```math
 V_α = $(_tex(:frac, "α", "2")) $(_tex(:pmatrix, "$(_tex(:frac, _tex(:sin) * "α", "1-$(_tex(:cos))α")) & 1", "-1 & $(_tex(:frac, _tex(:sin) * "α", "1-$(_tex(:cos))α"))"))
 ```
-and ``V_0 = I_2``, where ``I_2`` is the identity matrix. Note that this is the inverse of ``U_α`` as given in the group exponential
+and ``V_0 = I_2``, where ``I_2`` is the identity matrix. Note that this is the inverse of ``U_α`` as given in the group exponential.
 
 Then the result ``X = (Y, v) ∈ $(_math(:se))(2)`` is given by ``Y ∈ $(_math(:so))(2)`` as computed above and
 ```math
-v = V_αr ∈ $(_math(:T))(2),
+v = V_αt ∈ $(_math(:T))(2),
 ```
-where ``v`` is computed in-place without setting up ``V_α``
+where ``v`` is computed in-place without setting up ``V_α``.
 
-This result can be computed in-place of `g`.
+This result can be computed in-place of `X`.
 """
 
 @doc "$(_doc_log_SE2_id)"
@@ -799,21 +865,21 @@ function _log_SE2!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{2}
 end
 
 _doc_log_SE3_id = """
-    log(G::SpecialEuclidean, g)
-    log!(G::SpecialEuclidean, X, g)
+    log(G::SpecialEuclideanGroup, g)
+    log!(G::SpecialEuclideanGroup, X, g)
 
 Compute the Lie group logarithm function on the [`SpecialEuclideanGroup`](@ref) `G```=$(_math(:SE))(3)``,
-where `e` is the [`Identity`](@ref) on ``$(_math(:SE))(3)`` `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`)`{Tuple{3}}` for dispatch.
+and `G` uses a [`TypeParameter`](@extref `ManifoldsBase.TypeParameter`)`{Tuple{3}}` for dispatch.
 
-Since ``g=(R,t) ∈ $(_math(:SE))(3)`` consists of a rotation component ``R ∈ $(_math(:SO))(3)`` and a translation component ``t ∈ $(_math(:T))(2)``,
+Since ``g=(R,t) ∈ $(_math(:SE))(3)`` consists of a rotation component ``R ∈ $(_math(:SO))(3)`` and a translation component ``t ∈ $(_math(:T))(3)``,
 we first compute ``Y = $(_tex(:log))_{$(_math(:SO))(3)}R``.
-Then we can use [`vee`](@ref) on ``$(_math(:SO))(3)`` to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``)
+Then we can use [`vee`](@ref) on ``$(_math(:SO))(3)`` to obtain the angle of rotation ``α`` (or alternatively using ``$(_tex(:sqrt, 2))α = $(_tex(:norm, "Y"))``).
 
 For ``α ≠ 0`` define
 ```math
 V_α = I_3 - $(_tex(:frac, "1", "2"))Y + β Y^2, $(_tex(:quad))$(_tex(:text, " where ")) β = $(_tex(:frac, "1", "α^2")) - $(_tex(:frac, "1 + $(_tex(:cos))(α)", "2α$(_tex(:sin))(α)"))
 ```
-and ``V_0 = I_3``, where ``I_3`` is the identity matrix. Note that this is the inverse of ``U_α`` as given in the group exponential
+and ``V_0 = I_3``, where ``I_3`` is the identity matrix. Note that this is the inverse of ``U_α`` as given in the group exponential.
 
 Then the result ``X = (Y, v) ∈ $(_math(:se))(3)`` is given by ``Y ∈ $(_math(:so))(3)`` as computed above and
 ``v = V_α t ∈ $(_math(:t))(3)``.
@@ -934,16 +1000,18 @@ function _jacobian_exp_SE2!(
     v = submanifold_component(G, X, :Translation)
     θ = Y[2, 1]
     x, y = v[1], v[2]
-    if abs(θ) < 1.0e-4 # Taylor expansions, numerically robust near θ = 0
-        A = 1 - θ^2 / 6
-        B = θ / 2 - θ^3 / 24
-        W₁ = 1 / 2 - θ^2 / 24
-        W₂ = θ / 6 - θ^3 / 120
+    # Taylor expansions below 0.01: there the first omitted term θ⁶/5040 of A = sin(θ)/θ is
+    # below eps, while the closed form of W₂ = (θ - sin(θ))/θ² loses about eps/θ to cancellation
+    if abs(θ) < 1.0e-2
+        A = 1 - θ^2 / 6 + θ^4 / 120
+        B = θ / 2 - θ^3 / 24 + θ^5 / 720
+        W₁ = 1 / 2 - θ^2 / 24 + θ^4 / 720
+        W₂ = θ / 6 - θ^3 / 120 + θ^5 / 5040
     else
-        sθ, cθ = sincos(θ)
+        sθ = sin(θ)
         A = sθ / θ
-        B = (1 - cθ) / θ
-        W₁ = (1 - cθ) / θ^2
+        B = 2 * sin(θ / 2)^2 / θ # 1 - cos(θ) = 2sin²(θ/2) without cancellation
+        W₁ = 2 * (sin(θ / 2) / θ)^2
         W₂ = (θ - sθ) / θ^2
     end
     q₁ = W₂ * x - W₁ * y
@@ -1024,8 +1092,8 @@ function _jacobian_exp_SE3!(
         a = -1 / 2 + θ^2 / 24
         b = 1 / 6 - θ^2 / 120
     else
-        sθ, cθ = sincos(θ)
-        a = (cθ - 1) / θ^2
+        sθ = sin(θ)
+        a = -2 * (sin(θ / 2) / θ)^2 # cos(θ) - 1 = -2sin²(θ/2) without cancellation
         b = (θ - sθ) / θ^3
     end
     R = LinearAlgebra.I + a .* Y .+ b .* (Y * Y) # jacobian_exp on SO(3)
@@ -1050,10 +1118,12 @@ function _jacobian_exp_SE3_Q(ρ₁, ρ₂, ρ₃, φ₁, φ₂, φ₃)
     θ = sqrt(φ₁^2 + φ₂^2 + φ₃^2)
     ρx = [0 -ρ₃ ρ₂; ρ₃ 0 -ρ₁; -ρ₂ ρ₁ 0.0]
     φx = [0 -φ₃ φ₂; φ₃ 0 -φ₁; -φ₂ φ₁ 0.0]
-    if θ < 1.0e-4 # Taylor expansions, numerically robust near θ = 0
-        c₁ = 1 / 6 - θ^2 / 120
-        c₂ = 1 / 24 - θ^2 / 720
-        c₃ = (c₂ - 3 * (-1 / 120 + θ^2 / 5040)) / 2
+    # Taylor expansions below 0.05: there the first omitted term θ⁶/362880 of c₁ is below the
+    # eps/θ² lost by its closed form (θ - sin(θ))/θ³; for c₂ and c₃ it holds up to 0.12
+    if θ < 5.0e-2
+        c₁ = 1 / 6 - θ^2 / 120 + θ^4 / 5040
+        c₂ = -1 / 24 + θ^2 / 720 - θ^4 / 40320
+        c₃ = (c₂ - 3 * (-1 / 120 + θ^2 / 5040 - θ^4 / 362880)) / 2
     else
         sθ, cθ = sincos(θ)
         c₁ = (θ - sθ) / θ^3
@@ -1113,7 +1183,10 @@ function lie_bracket!(
 end
 
 function ManifoldsBase.log!(::SpecialEuclideanGroup, X::AbstractMatrix, g::AbstractMatrix)
-    copyto!(X, log(g))
+    Z = log(g)
+    # the matrix logarithm is complex where the rotation turns by π in a plane
+    isreal(Z) || throw(DomainError(g, "The logarithm is not unique at a rotation by π in a plane."))
+    copyto!(X, Z)
     return X
 end
 
@@ -1202,6 +1275,14 @@ function Base.show(io::IO, G::RightSpecialEuclideanGroup)
     size = get_parameter(G.manifold[1].size)[1]
     return print(io, "SpecialEuclideanGroup($(size); variant=:right)")
 end
+function Base.show(io::IO, G::LeftSpecialEuclideanGroup{Tuple{Int}})
+    size = get_parameter(G.manifold[1].size)[1]
+    return print(io, "SpecialEuclideanGroup($(size); parameter=:field)")
+end
+function Base.show(io::IO, G::RightSpecialEuclideanGroup{Tuple{Int}})
+    size = get_parameter(G.manifold[1].size)[1]
+    return print(io, "SpecialEuclideanGroup($(size); variant=:right, parameter=:field)")
+end
 
 #
 #
@@ -1215,6 +1296,15 @@ end
         𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup}, X, s::Symbol
     )
     return ManifoldsBase.submanifold_component(𝔤, X, Val(s))
+end
+# an integer counts the factors in their order in the group, as for the product representation
+@inline function ManifoldsBase.submanifold_component(G::SpecialEuclideanGroup, g, i::Int)
+    return ManifoldsBase.submanifold_components(G, g)[i]
+end
+@inline function ManifoldsBase.submanifold_component(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup}, X, i::Int
+    )
+    return ManifoldsBase.submanifold_components(𝔤, X)[i]
 end
 Base.@propagate_inbounds function ManifoldsBase.submanifold_component(
         G::SpecialEuclideanGroup,
@@ -1322,8 +1412,8 @@ function ManifoldsBase.zero_vector!(
     )
     G = 𝔤.manifold
     init_constants!(𝔤, X)
-    Y = submanifold_component(G, X, :Rotation)
-    v = submanifold_component(G, X, :Translation)
+    Y = submanifold_component(𝔤, X, :Rotation)
+    v = submanifold_component(𝔤, X, :Translation)
     SO3, T3 = _SOn_and_Tn(G)
     zero_vector!(LieAlgebra(SO3), Y)
     zero_vector!(LieAlgebra(T3), v)
@@ -1368,11 +1458,25 @@ apply!(::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:E
 function apply!(
         A::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, q, g, p
     )
-    Rn = A.manifold
-    n = get_parameter(Rn.size)[1]
-    mul!(q, g[1:n, 1:n], p)
-    q .+= g[1:n, (n + 1)]
+    R = submanifold_component(A.group, g, :Rotation)
+    t = submanifold_component(A.group, g, :Translation)
+    Base.mightalias(q, p) ? (q .= R * p) : mul!(q, R, p)
+    q .+= t
     return q
+end
+function apply!(
+        ::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, q, ::Identity, p
+    )
+    return copyto!(q, p)
+end
+
+# column-wise, the affine matrix g cannot multiply the points; act on each column instead
+function apply(
+        A::GroupAction{ColumnwiseGroupAction{LeftMultiplicationGroupAction}, <:SpecialEuclideanGroup},
+        g, p,
+    )
+    q = allocate_result(base_manifold(A), apply, p)
+    return apply!(A, q, g, p)
 end
 
 _doc_diff_apply_SE_Rn = """
@@ -1408,8 +1512,13 @@ function diff_apply!(
         A::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean},
         Y, g, p, X
     )
-    Rn = A.manifold
-    n = get_parameter(Rn.size)[1]
-    mul!(Y, g[1:n, 1:n], X)
+    R = submanifold_component(A.group, g, :Rotation)
+    Base.mightalias(Y, X) ? (Y .= R * X) : mul!(Y, R, X)
     return Y
+end
+function diff_apply!(
+        ::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean},
+        Y, ::Identity, p, X
+    )
+    return copyto!(Y, X)
 end
