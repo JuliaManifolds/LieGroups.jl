@@ -84,10 +84,16 @@ using LinearAlgebra: I
     # One special case – maybe add to test suite?
     # Hit cosθ = -1
     e = Identity(H)
+    @test is_vector(H, e, Y1, true; error = :error)
     g_e = [1.0 0.0 0.0; 0.0 -1.0 0.0; 0.0 0.0 -1.0]
     X_e = [0.0 0.0 0.0; 0.0 0.0 -π; 0.0 π 0.0]
+    @test get_vector(H, e, [0.1, 0.2, 0.3], DefaultLieAlgebraOrthogonalBasis()) ==
+        [0.0 -0.3 0.2; 0.3 0.0 -0.1; -0.2 0.1 0.0]
     @test isapprox(LieAlgebra(H), log(H, g_e), X_e)
     @test isapprox(H, exp(H, X_e), g_e)
+    Y = zero(Y1)
+    @test log!(H, Y, h1, h2) === Y
+    @test isapprox(LieAlgebra(H), Y, log(H, h1' * h2))
     # angles just below π about both orientations of the axis
     for s in (1, -1)
         θ = s * (π - 1.0e-4)

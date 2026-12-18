@@ -285,6 +285,9 @@ end
 function conjugate! end
 @doc "$(_doc_conjugate)"
 function conjugate!(G::AbstractLieGroup, k, g, h)
+    # compute out of place when `k` shares memory with `g` or `h`
+    (Base.mightalias(k, g) || Base.mightalias(k, h)) &&
+        return copyto!(G, k, conjugate(G, g, h))
     inv!(G, k, g) # g^{-1} in-place of k
     compose!(G, k, h, k) # `h∘k` in-place of k
     compose!(G, k, g, k) # `g∘k` in-place of k
@@ -570,6 +573,11 @@ function ManifoldsBase.get_vector(
         tangent_vector_type = ManifoldsBase.tangent_vector_type(G, typeof(g)),
     )
 end
+function ManifoldsBase.get_vector(
+        G::AbstractLieGroup{𝔽, O}, ::Identity{O}, c, B::AbstractBasis{<:Any, TangentSpaceType}
+    ) where {𝔽, O <: AbstractGroupOperation}
+    return get_vector(LieAlgebra(G), c, B)
+end
 function ManifoldsBase.get_vector!(
         G::AbstractLieGroup, X, g, c, B::AbstractBasis{<:Any, TangentSpaceType}
     )
@@ -662,6 +670,8 @@ end
 function inv_left_compose! end
 @doc "$(_doc_inv_left_compose)"
 function inv_left_compose!(G::AbstractLieGroup, k, g, h)
+    # compute out of place when `k` is `h` or shares memory with it
+    (k === h || Base.mightalias(k, h)) && return copyto!(G, k, inv_left_compose(G, g, h))
     inv!(G, k, g) # g^{-1} in-place of k
     compose!(G, k, k, h) # compose `k∘h` in-place of k
     return k
@@ -684,6 +694,8 @@ end
 function inv_right_compose! end
 @doc "$(_doc_inv_right_compose)"
 function inv_right_compose!(G::AbstractLieGroup, k, h, g)
+    # compute out of place when `k` is `h` or shares memory with it
+    (k === h || Base.mightalias(k, h)) && return copyto!(G, k, inv_right_compose(G, h, g))
     inv!(G, k, g) # g^{-1} in-place of k
     compose!(G, k, h, k) # compose `h∘k` in-place of k
     return k
@@ -792,8 +804,9 @@ function ManifoldsBase.is_point(
 end
 
 function ManifoldsBase.is_vector(
-        G::AbstractLieGroup{𝔽, O}, ::Identity{O}, X; kwargs...
+        G::AbstractLieGroup{𝔽, O}, e::Identity{O}, X, check_base_point::Bool = true; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
+    check_base_point && !is_point(G, e; kwargs...) && return false
     return ManifoldsBase.is_point(LieAlgebra(G), X; kwargs...)
 end
 
@@ -969,17 +982,17 @@ The computation can be performed in-place of `X`.
     * the (matrix/Lie group) exponential function `exp(G, g)` which agrees with the previous one for `g` being the identity there.
 """
 
-@doc "$_doc_log"
+@doc "$(_doc_log)"
 function ManifoldsBase.log(G::AbstractLieGroup, g, h)
     X = allocate_result(G, log, g, h)
     log!(G, X, g, h)
     return X
 end
 
-@doc "$_doc_log"
+@doc "$(_doc_log)"
 function ManifoldsBase.log!(G::AbstractLieGroup, X, g, h)
     log!(G, X, compose(G, inv(G, g), h))
-    return h
+    return X
 end
 
 _doc_log = """
@@ -1034,7 +1047,7 @@ ManifoldsBase.norm(G::AbstractLieGroup, g, X) = norm(LieAlgebra(G), X)
 _doc_rand = """
     rand(::AbstractLieGroup; vector_at=nothing, σ::Real=1.0, kwargs...)
     rand(::AbstractLieGroup, PT::Type; vector_at=nothing, σ::Real=1.0, kwargs...)
-    rand!(::LieAlgebra, T::Type; σ::Real=1.0, kwargs...)
+    rand(::LieAlgebra, T::Type; σ::Real=1.0, kwargs...)
     rand!(::AbstractLieGroup, gX::PT; vector_at=nothing, σ::Real=1.0, kwargs...)
     rand!(::LieAlgebra, X::T; σ::Real=1.0, kwargs...)
 
@@ -1048,7 +1061,7 @@ see also [`rand(::LieAlgebra; kwargs...)`](@ref)
 
 For both cases, you can provide the type ``T`` for the tangent vector and/or point ``PT``,
 if you want to generate a random point in a certain representation.
-For the in-place variants the type is inferred from `pX` and `X`, respectively.
+For the in-place variants the type is inferred from `gX` and `X`, respectively.
 """
 
 function ManifoldsBase.project!(G::AbstractLieGroup, g, p)
@@ -1178,12 +1191,12 @@ function Random.rand!(
 end
 
 """
-    retract(G::AbstractLieGroup, g, h, m::BaseManifoldRetraction)
+    retract(G::AbstractLieGroup, g, X, m::BaseManifoldRetraction)
 
 Compute the retraction of `g` and `X` on the [`AbstractLieGroup`](@ref) `G`
 by pushing `X` forward to the tangent space at `g` and using a retraction on the underlying manifold.
 """
-ManifoldsBase.retract(::LieGroup, p, X, m::BaseManifoldRetraction)
+ManifoldsBase.retract(::AbstractLieGroup, g, X, m::BaseManifoldRetraction)
 
 # Layer 2
 function ManifoldsBase._retract!(G::AbstractLieGroup, h, g, X, m::BaseManifoldRetraction)
@@ -1235,7 +1248,7 @@ end
 """
     vector_transport_to(G::AbstractLieGroup, g, X, h, m::BaseManifoldVectorTransportMethod)
 
-Compute the vector transport of a Lie algebra `X` from  `g` to `h` using a vector transport
+Compute the vector transport of a Lie algebra vector `X` from `g` to `h` using a vector transport
 on the underlying manifold. This is done by pushing `X` forward to the tangent space at `g`,
 then performing the vector transport on the base manifold, and finally pulling the resulting
 tangent vector back to the Lie algebra.
@@ -1267,9 +1280,8 @@ function _vector_transport_to_basemanifold!(
     push_forward_tangent!(G, Y, g, X)
     # then we do the vector transport purely in place of Y
     vector_transport_to!(base_manifold(G), Y, g, Y, h, m.vector_transport_method)
-    # now Y is in ThM so we still ave to pull it back to TeM using
-    # the left group opp diff.
-    pull_back_tangent!(G, Y, g, X)
+    # now Y is in ThM so we still have to pull it back to TeM
+    pull_back_tangent!(G, Y, h, Y)
     return Y
 end
 function _vector_transport_to_basemanifold(
@@ -1279,9 +1291,8 @@ function _vector_transport_to_basemanifold(
     Y = push_forward_tangent(G, g, X)
     # then we do the vector transport
     Y = vector_transport_to(base_manifold(G), g, Y, h, m.vector_transport_method)
-    # now Y is in ThM so we still ave to pull it back to TeM using
-    # the left group opp diff.
-    return pull_back_tangent(G, g, X)
+    # now Y is in ThM so we still have to pull it back to TeM
+    return pull_back_tangent(G, h, Y)
 end
 
 function ManifoldsBase.zero_vector(G::AbstractLieGroup{𝔽, O}, ::Identity{O}) where {𝔽, O <: AbstractGroupOperation}
@@ -1323,11 +1334,11 @@ end
 #
 # A fallback macro for types that merely wrap the actual data
 """
-    default_lie_group_fallbacks(TG, TF, TP, TV, pfield::Symbol, Xfield::Symbol, groupOp)
+    default_lie_group_fallbacks(TG, Op, TP, TV, gfield::Symbol, Xfield::Symbol)
 
 Introduce default fallbacks for all basic functions on Lie groups, for Lie group of type
 `TG` with group operation `Op`, points of type `TP`, tangent vectors of type `TV`, with
-forwarding to fields `pfield` and `Xfield` for point and tangent vector functions,
+forwarding to fields `gfield` and `Xfield` for point and tangent vector functions,
 respectively.
 """
 macro default_lie_group_fallbacks(TG, Op, TP, TV, gfield::Symbol, Xfield::Symbol)

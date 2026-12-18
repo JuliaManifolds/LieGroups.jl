@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
 * `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
 * `log` on `SpecialOrthogonalGroup(3)` and `OrthogonalGroup(3)` is accurate to machine precision for small rotation angles.
+* `log!(G, X, g, h)` returns `X`.
+* `vector_transport_to` with a `BaseManifoldVectorTransportMethod` returns the transported vector, pulled back to the Lie algebra at the target point.
+* `conjugate!`, `inv_left_compose!`, and `inv_right_compose!` are correct when the output shares memory with an input.
+* `get_vector(G, Identity(G), c, B)` returns the Lie algebra vector with coordinates `c`.
+* `is_vector(G, Identity(G), X, true)` checks `X` on the Lie algebra like `is_vector(G, Identity(G), X)`.
 
 ## [0.1.12] 2026-08-24
 

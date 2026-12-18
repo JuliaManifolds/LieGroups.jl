@@ -78,4 +78,14 @@ begin
         @test identity_element(G, SVector{3, Float64}) === zero(SVector{3, Float64})
         @test identity_element(G, MVector{3, Float64}) == zero(MVector{3, Float64})
     end
+    @testset "In-place variants with the result sharing memory with an input" begin
+        k = copy(g2)
+        @test conjugate!(G, k, g1, k) == g2
+        k = copy(g1)
+        @test conjugate!(G, k, k, g2) == g2
+        k = copy(g2)
+        @test inv_left_compose!(G, k, g1, k) == g2 - g1
+        k = copy(g2)
+        @test inv_right_compose!(G, k, k, g1) == g2 - g1
+    end
 end

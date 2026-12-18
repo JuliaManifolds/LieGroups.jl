@@ -21,7 +21,7 @@ function angles_4d_skew_sym_matrix(A)
     return sqrt(halfb + sqrtdisc), sqrt(halfb - sqrtdisc)
 end
 
-_doc_cos_amlges_4d_rotation_matrix = """
+_doc_cos_angles_4d_rotation_matrix = """
     cos_angles_4d_rotation_matrix(R)
 
 4D rotations can be described by two orthogonal planes that are unchanged by
@@ -44,7 +44,7 @@ By convention, the returned values are sorted in decreasing order.
 See also [`angles_4d_skew_sym_matrix`](@ref).
 """
 
-@doc "$(_doc_cos_amlges_4d_rotation_matrix)"
+@doc "$(_doc_cos_angles_4d_rotation_matrix)"
 function cos_angles_4d_rotation_matrix(R)
     a = tr(R)
     b = sqrt(clamp(2 * dot(transpose(R), R) - a^2 + 8, 0, Inf))
