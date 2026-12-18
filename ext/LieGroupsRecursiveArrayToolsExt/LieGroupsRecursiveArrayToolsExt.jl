@@ -25,6 +25,13 @@ function LieGroups.identity_element(
     return ArrayPartition(map(identity_element, Gs, fieldtypes(U))...)
 end
 
+# the factors can have different number types, so each one is built on its own
+function LieGroups.get_vector_lie(
+        Pr𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}}, c, B::DefaultLieAlgebraOrthogonalBasis
+    ) where {𝔽, Op <: LieGroups.ProductGroupOperation, M <: ProductManifold}
+    return LieGroups.get_vector_lie(Pr𝔤, c, B, ArrayPartition)
+end
+
 function LieGroups.get_vector_lie(
         Pr𝔤::LieAlgebra{𝔽, Op, LieGroup{𝔽, Op, M}},
         c,

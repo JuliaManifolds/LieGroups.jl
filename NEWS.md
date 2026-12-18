@@ -85,6 +85,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `hat` and `get_vector` on the Lie algebra of the real `CircleGroup` return a zero-dimensional static array for a static array type.
 * `inv` and `inv!` of an array point on the real `CircleGroup` return a representative in `[-π, π)`.
 * `inv_left_compose!` and `inv_right_compose!` on the planar `CircleGroup` are correct when the output shares memory with an input.
+* `rand` and `rand!` on a `LieAlgebra` accept the keyword `σ`, and `rand(𝔤, n)` returns `n` Lie algebra elements in the representation of the group.
+* `is_point(𝔤, X, true)` on a `LieAlgebra` throws for an invalid `X`, as on a manifold, and `is_point` returns `false` for a value of a type without an identity element of the Lie group, or reports it according to `error`.
+* `get_vector` and `get_vector!` on a Lie group accept coordinates without a point, as documented, and return the element of the Lie algebra.
+* `inner` on a `LieAlgebra` falls back to the inner product of the underlying manifold at the identity element.
+* `exp!` and `log!` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)`, and `exp!` on `SpecialGalileanGroup(3)`, are correct when the output shares memory with the input.
+* `hat` and `get_vector` in the `DefaultLieAlgebraOrthogonalBasis` keep an element type of the coordinates that is wider than that of the group, for example `BigFloat`.
 
 ## [0.1.12] 2026-08-24
 

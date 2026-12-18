@@ -436,6 +436,7 @@ include("jacobian_exp_series_reference.jl")
         e = Identity(G)
         𝔤 = LieAlgebra(G)
         @test is_point(𝔤, rand!(G, X; vector_at = e))
+        @test all(is_point.(Ref(𝔤), rand(𝔤, 2)))
         eO = Identity(SpecialOrthogonalGroup(2))
         eT = Identity(TranslationGroup(2))
         @test e[G, :Rotation] == eO
@@ -457,6 +458,28 @@ include("jacobian_exp_series_reference.jl")
         X = hat(LieAlgebra(G), [1.0e-8, 0, 0, 1, 0, 0])
         p = exp(G, X)
         @test X ≈ log(G, p)
+    end
+    @testset "exp! and log! with the output sharing memory with the input" begin
+        for (n, c) in ((2, [0.3, 1.0, -2.0]), (3, [0.3, -0.2, 0.5, 1.0, -2.0, 0.5]))
+            G = SpecialEuclideanGroup(n)
+            X = hat(LieAlgebra(G), c)
+            g = exp(X) # the matrix exponential
+            Y = copy(X)
+            @test exp!(G, Y, Y) ≈ g
+            h = copy(g)
+            @test log!(G, h, h) ≈ X
+            XP = ArrayPartition(X[1:n, 1:n], X[1:n, n + 1]) # the product form
+            gP = ArrayPartition(g[1:n, 1:n], g[1:n, n + 1])
+            YP = copy(XP)
+            @test exp!(G, YP, YP) ≈ gP
+            hP = copy(gP)
+            @test log!(G, hP, hP) ≈ XP
+            # output and input share one block only
+            YP = copy(XP)
+            @test exp!(G, ArrayPartition(YP.x[1], zeros(n)), YP) ≈ gP
+            hP = copy(gP)
+            @test log!(G, ArrayPartition(zeros(n, n), hP.x[2]), hP) ≈ XP
+        end
     end
     @testset "StaticArrays.jl specializations on SE(2)" begin
         G = SpecialEuclideanGroup(2)

@@ -583,6 +583,16 @@ function ManifoldsBase.get_vector!(
     )
     return get_vector!(LieAlgebra(G), X, c, B)
 end
+function ManifoldsBase.get_vector(
+        G::AbstractLieGroup, c, B::AbstractBasis{<:Any, TangentSpaceType}; kwargs...
+    )
+    return get_vector(LieAlgebra(G), c, B; kwargs...)
+end
+function ManifoldsBase.get_vector!(
+        G::AbstractLieGroup, X, c, B::AbstractBasis{<:Any, TangentSpaceType}
+    )
+    return get_vector!(LieAlgebra(G), X, c, B)
+end
 
 _doc_identity_element = """
     identity_element(G::AbstractLieGroup)

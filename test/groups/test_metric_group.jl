@@ -79,6 +79,11 @@ end
         @test AbstractLieGroup[G, SE2] == [G, SE2]
         @test Identity(G)[G, :Rotation] === Identity(SE2)[SE2, :Rotation]
     end
+    @testset "An element of a type the group does not use is not in the Lie algebra" begin
+        G = MetricLieGroup(SpecialOrthogonalGroup(2), LieGroups.Test.DummyMetric())
+        @test !is_point(LieAlgebra(G), [1.0])
+        @test is_point(LieAlgebra(G), [0.0 -1.0; 1.0 0.0])
+    end
     @testset "Testing that correct defaults for metric functions are used" begin
         T2 = TranslationGroup(2)
         G = MetricLieGroup(T2, CustomTranslationMetric())

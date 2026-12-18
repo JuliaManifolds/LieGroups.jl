@@ -55,7 +55,7 @@ function Base.convert(
     n = size(v[1])[1]
     A = zeros(T, n + 1, n + 1)
     A[(n + 1), (n + 1)] = one(T)
-    # We do not know whether g.value ir (R,t) or (t,R) so we have to depend on sizes
+    # We do not know whether g.value is (R,t) or (t,R) so we have to depend on sizes
     s = size(v[1])
     if length(s) == 2 # (R,t)
         A[1:n, 1:n] .= v[1]
@@ -162,7 +162,7 @@ function ManifoldsBase.exp!(
         g::ArrayPartition,
         X::ArrayPartition,
     )
-    # This is up to the dispatch types a nearly copy of the matrix case, since
+    # This is up to the dispatch types a nearly copy of the matrix case,
     # but we can skip to initialise the constant areas
     LieGroups._exp_SE3!(G, g, X)
     return g
@@ -281,7 +281,7 @@ _doc_lie_bracket_SEn_RAT = """
     lie_bracket!(𝔰𝔢::LieAlgebra{ℝ, SpecialEuclideanGroupOperation, SpecialEuclideanGroup}, Z::ArrayPartition, X::ArrayPartition, Y::ArrayPartition)
 
 Calculate the Lie bracket between elements `X` and `Y` of the Lie algebra of the [`SpecialEuclideanGroup`](@ref).
-For the representation as a matrix and a vector, cf. [`SpecialEuclideanProductTangentVector`](@ref) or a `ArrayPartition`
+For the representation as a matrix and a vector, cf. [`SpecialEuclideanProductTangentVector`](@ref) or an `ArrayPartition`
 every Lie algebra element is represented as a pair ``X = (X_{$(LieGroups._tex(:text, "R"))}, X_$(LieGroups._tex(:text, "t")))``
 or a rotation matrix and a translation vector, respectively.
 

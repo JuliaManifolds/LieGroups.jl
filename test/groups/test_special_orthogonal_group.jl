@@ -160,6 +160,16 @@ using LinearAlgebra: I
             @test isapprox(log(J, Q * LieGroups.Test.rotation_matrix(4, 2, 1, θ) * Q'), Xθ; atol = 1.0e-12)
         end
     end
+    @testset "is_point on a Lie algebra: the positional Boolean and values of other types" begin
+        𝔥 = LieAlgebra(SpecialOrthogonalGroup(3))
+        Xn = [0.0 0.0 0.0; 0.0 0.0 0.0; 0.0 0.0 1.0] # not skew-symmetric
+        # the positional Boolean is the shorthand of ManifoldsBase for error = :error
+        @test_throws DomainError is_point(𝔥, Xn, true)
+        # coordinates are no element of 𝔰𝔬(3), as is_point on the group reports for points
+        @test !is_point(𝔥, [1.0, 2.0, 3.0])
+        @test_throws DomainError is_point(𝔥, [1.0, 2.0, 3.0]; error = :error)
+        @test is_point(𝔥, hat(𝔥, [1.0, 2.0, 3.0]); error = :error)
+    end
 
     @testset "StaticArrays.jl specializations" begin
         G = SpecialOrthogonalGroup(3)

@@ -464,6 +464,8 @@ function _exp_SE2!(G::SpecialEuclideanGroup{<:ManifoldsBase.TypeParameter{Tuple{
     t = submanifold_component(G, g, :Translation)
     α = norm(Y) / sqrt(2) # skew symmetric, so the norm counts everything “twice” in the sqrt.
     SO2, T2 = _SOn_and_Tn(G)
+    # compute out of place when the rotation blocks of `g` and `X` share memory
+    Base.mightalias(R, Y) && return copyto!(g, exp(G, X))
     # (1) use the space of R to compute the U(α)
     if α ≈ 0
         copyto!(T2, t, v) # U(α) is the identity
@@ -527,6 +529,8 @@ function _exp_SE3!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{3}
     t = submanifold_component(G, g, :Translation)
     α = norm(Y) / sqrt(2) # skew symmetric, so the norm counts everything “twice” in the sqrt.
     SO3, T3 = _SOn_and_Tn(G)
+    # compute out of place when the rotation blocks of `g` and `X` share memory
+    Base.mightalias(R, Y) && return copyto!(g, exp(G, X))
     # (1) use the space of R to compute the U(α)
     if α ≈ 0
         copyto!(T3, t, v) # U(α) is the identity
@@ -787,8 +791,9 @@ function _log_SE2!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{2}
     α = θ ≈ 0 ? 1 - β^2 / 3 : β * cot(β)
 
     @inbounds begin
-        v[1] = α * t[1] + β * t[2]
-        v[2] = α * t[2] - β * t[1]
+        t₁, t₂ = t[1], t[2] # read first, `v` may share memory with `t`
+        v[1] = α * t₁ + β * t₂
+        v[2] = α * t₂ - β * t₁
     end
     return X
 end
@@ -853,7 +858,7 @@ function _log_SE3!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{3}
 
     Y .= (R .- transpose(R)) .* α
     Jₗ⁻¹ = I - Y ./ 2 .+ β .* Y^2
-    mul!(v, Jₗ⁻¹, t)
+    Base.mightalias(v, t) ? (v .= Jₗ⁻¹ * t) : mul!(v, Jₗ⁻¹, t)
 
     return X
 end
@@ -1317,15 +1322,24 @@ function ManifoldsBase.zero_vector!(
     return X
 end
 
+# the group knows the size of its matrices, so the allocation needs no identity element
+function get_vector_lie(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        c, B::DefaultLieAlgebraOrthogonalBasis,
+    )
+    T = typeof(one(Float64) + one(ManifoldsBase.number_eltype(c)))
+    return get_vector_lie!(𝔤, zero_vector(𝔤, Matrix{T}), c, B)
+end
+
 #
 # Group Action SE(n) on R^n
 # on Matrices this is done in homogeneous coordinates - or by cutting the matrix accordingly
 #
-_doc_apple_SE_Rn = """
+_doc_apply_SE_Rn = """
     apply(::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, g, p)
     apply!(::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, q, g, p)
 
-Given the Lie group [`SpecialEuclideanGroup`](@ref)  and the [`Euclidean`](@extref `Manifolds.Euclidean`) manifold ``ℝ^n``,
+Given the Lie group [`SpecialEuclideanGroup`](@ref) and the [`Euclidean`](@extref `Manifolds.Euclidean`) manifold ``ℝ^n``,
 this action performs both the rotation and translation on a vector ``p ∈ ℝ^n``,
 that is, for ``g = (R, t) ∈ $(_math(:SE))(n)``, the action is given by
 
@@ -1337,10 +1351,10 @@ where the name of the action, [`LeftMultiplicationGroupAction`](@ref), indicates
 and directly yields a multiplication if interpreted in homogeneous coordinates.
 """
 
-@doc "$(_doc_apple_SE_Rn)"
+@doc "$(_doc_apply_SE_Rn)"
 apply(::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, g, p)
 
-@doc "$(_doc_apple_SE_Rn)"
+@doc "$(_doc_apply_SE_Rn)"
 apply!(::GroupAction{LeftMultiplicationGroupAction, <:SpecialEuclideanGroup, <:Euclidean}, q, g, p)
 
 function apply!(

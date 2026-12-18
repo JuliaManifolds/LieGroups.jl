@@ -1,18 +1,18 @@
 """
-    LieAlgebra{𝔽, G} <: AbstractManifold{𝔽}
+    LieAlgebra{𝔽, O, G} <: AbstractManifold{𝔽}
 
 Represent the Lie algebra ``$(_math(:𝔤))``, that is a ``𝔽`` vector space with an associated
 [`lie_bracket`](@ref) ``[⋅,⋅]: $(_math(:𝔤))×$(_math(:𝔤)) → $(_math(:𝔤))`` which fulfills
 
 1. ``[X,X] = 0`` for all ``X ∈ $(_math(:𝔤))``
-2. The Jacobi identity ``[X, [Y,Z]] = [[X,Y],Z] = [Y, [X,Z]]`` holds for all ``X, Y, Z ∈ $(_math(:𝔤))``.
+2. The Jacobi identity ``[X, [Y,Z]] = [[X,Y],Z] + [Y, [X,Z]]`` holds for all ``X, Y, Z ∈ $(_math(:𝔤))``.
 
 The Lie algebras considered here are those related to a [`AbstractLieGroup`](@ref) ``$(_math(:G))``,
 namely the tangent space ``T_{$(_math(:e))}$(_math(:G))`` at the [`Identity`](@ref),
 this is internally just a `const` of the corresponding $(_link(:TangentSpace)).
 
 !!! note "Convention for representing tangent vectors in the Lie algebra"
-    A vector field ``$(_tex(:Cal, "X")): $(_math(:G)) → T$(_math(:G))``, ``X(g) ∈ T_g$(_math(:G))``
+    A vector field ``$(_tex(:Cal, "X")): $(_math(:G)) → T$(_math(:G))``, ``$(_tex(:Cal, "X"))(g) ∈ T_g$(_math(:G))``
     is called a left-invariant vector field if it satisfies
 
     ```math
@@ -50,7 +50,7 @@ ManifoldsBase.base_manifold(𝔤::LieAlgebra) = base_manifold(base_lie_group(�
 """
     base_lie_group(𝔤::LieAlgebra)
 
-Return the [`base_lie_group`](@ref) of the given [`LieAlgebra`](@ref) belongs to.
+Return the [`AbstractLieGroup`](@ref) the given [`LieAlgebra`](@ref) belongs to.
 """
 base_lie_group(𝔤::LieAlgebra) = 𝔤.manifold
 
@@ -64,7 +64,7 @@ The operation can be performed in-place of `c`.
 
 By default this function requires that [`identity_element`](@ref)`(G, T)` is available and calls
 the corresponding [`get_coordinates`](@extref ManifoldsBase :jl:function:`ManifoldsBase.get_coordinates`) function
-of the Riemannian manifold the Lie group is build on.
+of the Riemannian manifold the Lie group is built on.
 
 The inverse operation is [`get_vector`](@ref).
 
@@ -122,8 +122,8 @@ end
 _doc_get_vector = """
     get_vector(G::AbstractLieGroup, c, B::AbstractBasis; kwargs...)
     get_vector(𝔤::LieAlgebra, c, B::AbstractBasis; kwargs...)
-    get_vector!(G::AbstractLieGroup, X::T, c, B::AbstractBasis; kwargs...)
-    get_vector!(𝔤::LieAlgebra, X::T, c, B::AbstractBasis; kwargs...)
+    get_vector!(G::AbstractLieGroup, X::T, c, B::AbstractBasis)
+    get_vector!(𝔤::LieAlgebra, X::T, c, B::AbstractBasis)
 
 Return the vector corresponding to a set of coefficients in an [`AbstractBasis`](@extref `ManifoldsBase.AbstractBasis`)
 of the [`LieAlgebra`](@ref) `𝔤`.
@@ -132,8 +132,8 @@ both signatures are equivalent.
 The operation can be performed in-place of a tangent vector `X` of type `::T`.
 
 By default this function requires [`identity_element`](@ref)`(G)` and calls
-the corresponding [`get_vector`](@extref ManifoldsBase :jl:function:`ManifoldsBase.get_vectors`) function
-of the Riemannian manifold the Lie group is build on.
+the corresponding [`get_vector`](@extref ManifoldsBase :jl:function:`ManifoldsBase.get_vector`) function
+of the Riemannian manifold the Lie group is built on.
 
 The inverse operation is [`get_coordinates`](@ref).
 
@@ -195,7 +195,8 @@ function ManifoldsBase._get_vector!(
 end
 
 @inline function get_vector_lie(𝔤::LieAlgebra, c, B::DefaultLieAlgebraOrthogonalBasis)
-    X = zero_vector(𝔤)
+    G = base_lie_group(𝔤)
+    X = ManifoldsBase.allocate_result(base_manifold(G), get_vector, identity_element(G), c)
     return get_vector_lie!(𝔤, X, c, B)
 end
 @inline function get_vector_lie(
@@ -214,9 +215,9 @@ end
 end
 
 _doc_hat = """
-    hat(G::LieAlgebra, c)
-    hat(G::LieAlgebra, c, T::Type)
-    hat!(G::LieAlgebra, X::T, c)
+    hat(𝔤::LieAlgebra, c)
+    hat(𝔤::LieAlgebra, c, T::Type)
+    hat!(𝔤::LieAlgebra, X::T, c)
 
 Compute the hat map ``(⋅)^{\\wedge}: $(_tex(:Cal, "V")) → 𝔤`` that maps a vector of coordinates ``$(_tex(:vec, "c")) ∈ $(_tex(:Cal, "V"))``,
 to a tangent vector ``X ∈ $(_math(:𝔤))``.
@@ -262,7 +263,10 @@ By default this uses the inner product on the underlying manifold of the
 [`AbstractLieGroup`](@ref) of `𝔤` at the [`identity_element`](@ref)`(G)`.
 Note that this method allocates an appropriate identity element.
 """
-ManifoldsBase.inner(𝔤::LieAlgebra, X, Y)
+function ManifoldsBase.inner(𝔤::LieAlgebra, X, Y)
+    G = base_lie_group(𝔤)
+    return inner(base_manifold(G), identity_element(G, typeof(X)), X, Y)
+end
 
 """
     is_point(𝔤::LieAlgebra, X; kwargs...)
@@ -270,12 +274,29 @@ ManifoldsBase.inner(𝔤::LieAlgebra, X, Y)
 Check whether `X` is a valid point on the Lie Algebra `𝔤`.
 This falls back to checking whether `X` is a valid point on the tangent space
 at the [`identity_element`](@ref)`(G)` on the [`base_manifold`](@ref)`(G)`
-on the [`AbstractLieGroup`](@ref) of `𝔤`
+on the [`AbstractLieGroup`](@ref) of `𝔤`.
+If the Lie group has no [`identity_element`](@ref) of the type of `X`, `X` is no element of `𝔤`.
 """
-function ManifoldsBase.is_point(𝔤::LieAlgebra, X::T, b::Bool = false; kwargs...) where {T}
+function ManifoldsBase.is_point(𝔤::LieAlgebra, X::T; error::Symbol = :none, kwargs...) where {T}
+    G = base_lie_group(𝔤)
+    if !_has_identity_element(G, T)
+        s = """
+        The value $X can not belong to the Lie algebra $𝔤,
+        since its Lie group has no identity element of type $T.
+        """
+        (error === :error) && throw(DomainError(X, s))
+        (error === :info) && @info s
+        (error === :warn) && @warn s
+        return false
+    end
     return ManifoldsBase.is_vector(
-        base_lie_group(𝔤), identity_element(base_lie_group(𝔤), T), X, b; kwargs...
+        G, identity_element(G, T), X, false; error = error, kwargs...
     )
+end
+
+# whether the Lie group has an identity element, so points and Lie algebra elements, of type T
+function _has_identity_element(G::AbstractLieGroup, T::Type)
+    return hasmethod(identity_element, Tuple{typeof(G), Type{T}})
 end
 
 _doc_lie_bracket = """
@@ -285,7 +306,7 @@ _doc_lie_bracket = """
 Compute the Lie bracket ``[⋅,⋅]: $(_math(:𝔤))×$(_math(:𝔤)) → $(_math(:𝔤))`` which fulfills
 
 1. ``[X,X] = 0`` for all ``X ∈ $(_math(:𝔤))``
-2. The Jacobi identity ``[X, [Y,Z]] = [[X,Y],Z] = [Y, [X,Z]]`` holds for all ``X, Y, Z ∈ $(_math(:𝔤))``.
+2. The Jacobi identity ``[X, [Y,Z]] = [[X,Y],Z] + [Y, [X,Z]]`` holds for all ``X, Y, Z ∈ $(_math(:𝔤))``.
 
 The computation can be done in-place of `Z`.
 """
@@ -320,18 +341,15 @@ function ManifoldsBase.project!(𝔤::LieAlgebra, W, X, V)
 end
 
 _doc_rand_algebra = """
-    rand(::LieGroup; vector_at=nothing, σ=1.0, kwargs...)
     rand(::LieAlgebra; σ=1.0, kwargs...)
-    rand!(::AbstractLieGroup, gX; vector_at=nothing, kwargs...)
+    rand(::LieAlgebra, T::Type; σ=1.0, kwargs...)
     rand!(::LieAlgebra, X; σ=1.0, kwargs...)
 
-Compute a random point or tangent vector on a Lie group.
+Compute a random element of the [`LieAlgebra`](@ref), that is, a random tangent vector
+at the identity of the underlying manifold.
+The type `T` specifies the representation; the in-place variant takes it from `X`.
 
-For points this just means to generate a random point on the
-underlying manifold itself.
-
-For tangent vectors, an element in the Lie Algebra is generated,
-see also [`rand(::LieAlgebra; kwargs...)`](@ref)
+For random points on the Lie group see [`rand(::AbstractLieGroup; kwargs...)`](@ref).
 """
 
 @doc "$(_doc_rand_algebra)"
@@ -343,10 +361,8 @@ function Random.rand(𝔤::LieAlgebra, T::Type; vector_at = nothing, kwargs...)
     rand!(𝔤, X; vector_at = identity_element(G), kwargs...)
     return X
 end
-function Random.rand(𝔤::LieAlgebra, d::Integer; vectpr_at = nothing, kwargs...)
-    G = base_lie_group(𝔤)
-    M = base_manifold(G)
-    return [rand(M; vector_at = identity_element(G), kwargs...) for _ in 1:d]
+function Random.rand(𝔤::LieAlgebra, d::Integer; vector_at = nothing, kwargs...)
+    return [rand(𝔤; kwargs...) for _ in 1:d]
 end
 function Random.rand(rng::AbstractRNG, 𝔤::LieAlgebra, T::Type; vector_at = nothing, kwargs...)
     X = allocate_on(base_lie_group(𝔤), TangentSpaceType(), T)
@@ -357,7 +373,13 @@ function Random.rand(rng::AbstractRNG, 𝔤::LieAlgebra, T::Type; vector_at = no
 end
 
 @doc "$(_doc_rand_algebra)"
-Random.rand!(::LieAlgebra, X; kwargs...)
+function Random.rand!(𝔤::LieAlgebra, X; kwargs...)
+    return rand!(Random.default_rng(), 𝔤, X; kwargs...)
+end
+function Random.rand!(rng::AbstractRNG, 𝔤::LieAlgebra, X; vector_at = nothing, kwargs...)
+    rand!(rng, base_lie_group(𝔤), X; vector_at = 𝔤.point, kwargs...)
+    return X
+end
 
 function Base.show(io::IO, 𝔤::LieAlgebra)
     return print(io, "LieAlgebra($(base_lie_group(𝔤)))")
@@ -372,7 +394,7 @@ _doc_vee = """
     vee(𝔤::LieAlgebra, X)
     vee!(𝔤::LieAlgebra, c, X)
 
-Compute the vee map ``(⋅){\\vee}: $(_math(:𝔤)) → $(_tex(:Cal, "V"))`` that maps a tangent vector `X`
+Compute the vee map ``(⋅)^{\\vee}: $(_math(:𝔤)) → $(_tex(:Cal, "V"))`` that maps a tangent vector `X`
 from the [`LieAlgebra`](@ref) ``$(_math(:𝔤))`` to its coordinates with respect to the [`DefaultLieAlgebraOrthogonalBasis`](@ref) basis in the Lie algebra
 
 ```math
@@ -410,7 +432,7 @@ By default this calls `zero_vector` on the manifold of `G` at the `identity_elem
 
 For the allocating variant the type `T` of the zero vector can be specified.
 """
-ManifoldsBase.zero_vector(G::LieGroup{𝔽, <:O}, T::Type) where {𝔽, O <: AbstractGroupOperation}
+ManifoldsBase.zero_vector(𝔤::LieAlgebra, T::Type)
 
 function ManifoldsBase.zero_vector(𝔤::LieAlgebra, T::Type)
     G = base_lie_group(𝔤) # access manifold twice -> pass to manifold directly
@@ -431,11 +453,11 @@ end
 #
 # A fallback macro for types that merely wrap the actual data
 """
-    default_lie_algebra_fallbacks(TG, TF, Op, TV, Xfield::Symbol)
+    @default_lie_algebra_fallbacks(TG, TF, Op, TV, Xfield::Symbol)
 
-Introduce default fallbacks for all basic functions on Lie algebras, for Lie group of type
-`TG` with number system `TF`, an group operation `Op`, tangent vectors of type `TV`, with
-forwarding to fields `Xfield` and tangent vector functions
+Introduce default fallbacks for the basic functions on Lie algebras of a Lie group of type `TG`.
+The group has the number system `TF` and the group operation `Op`, and its tangent vectors of
+type `TV` forward `check_size`, `is_point`, `norm` and `isapprox` to their field `Xfield`.
 """
 macro default_lie_algebra_fallbacks(TG, TF, Op, TV, Xfield::Symbol)
     block = quote
