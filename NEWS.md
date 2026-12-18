@@ -91,6 +91,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `inner` on a `LieAlgebra` falls back to the inner product of the underlying manifold at the identity element.
 * `exp!` and `log!` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)`, and `exp!` on `SpecialGalileanGroup(3)`, are correct when the output shares memory with the input.
 * `hat` and `get_vector` in the `DefaultLieAlgebraOrthogonalBasis` keep an element type of the coordinates that is wider than that of the group, for example `BigFloat`.
+* `log` on `SpecialEuclideanGroup(3)` fixed for rotations by π and for rotation angles close to π.
 
 ## [0.1.12] 2026-08-24
 

@@ -429,6 +429,15 @@ include("jacobian_exp_series_reference.jl")
         @test is_identity(G, exp(G, zero_vector(𝔤)))
         G3 = SpecialEuclideanGroup(3)
         @test is_identity(G3, exp(G3, zero_vector(LieAlgebra(G3))))
+        # SE3 log at the rotation angle π, where the rotation part must not vanish
+        gπ = [1.0 0.0 0.0 1.0; 0.0 -1.0 0.0 2.0; 0.0 0.0 -1.0 3.0; 0.0 0.0 0.0 1.0]
+        @test isapprox(G3, exp(G3, log(G3, gπ)), gπ)
+        gπP = ArrayPartition([1.0 0.0 0.0; 0.0 -1.0 0.0; 0.0 0.0 -1.0], [1.0, 2.0, 3.0])
+        @test isapprox(G3, exp(G3, log(G3, gπP)), gπP)
+        # just below π
+        θ = π - 1.0e-7
+        gθ = [1.0 0.0 0.0 1.0; 0.0 cos(θ) -sin(θ) 2.0; 0.0 sin(θ) cos(θ) 3.0; 0.0 0.0 0.0 1.0]
+        @test isapprox(G3, exp(G3, log(G3, gθ)), gθ; atol = 1.0e-13)
     end
     @testset "Identity Subcomponents and rand special case" begin
         G = SpecialEuclideanGroup(2)

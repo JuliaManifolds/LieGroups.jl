@@ -856,7 +856,15 @@ function _log_SE3!(G::SpecialEuclideanGroup{ManifoldsBase.TypeParameter{Tuple{3}
         β = 1 / θ² - (1 + cosθ) / 2 / θ / sinθ
     end
 
-    Y .= (R .- transpose(R)) .* α
+    if cosθ ≈ -1
+        # close to π the difference R - Rᵀ vanishes: use the logarithm on SO(3) and its angle
+        SO3, _ = _SOn_and_Tn(G)
+        log!(SO3, Y, R)
+        θ = sqrt(Y[3, 2]^2 + Y[1, 3]^2 + Y[2, 1]^2)
+        β = (1 - θ / 2 * cot(θ / 2)) / θ^2 # (1 + cos(θ)) / sin(θ) = cot(θ / 2)
+    else
+        Y .= (R .- transpose(R)) .* α
+    end
     Jₗ⁻¹ = I - Y ./ 2 .+ β .* Y^2
     Base.mightalias(v, t) ? (v .= Jₗ⁻¹ * t) : mul!(v, Jₗ⁻¹, t)
 
