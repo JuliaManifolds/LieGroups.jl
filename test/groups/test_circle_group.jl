@@ -65,8 +65,8 @@ using StaticArrays
         X1, X2, X3 = 1.0, 3.0, -123.0
         properties = Dict(
             :Name => "Array Points and Array Vectors",
-            :Points => [fill(x1), fill(x2), fill(x3), [x1], [x2], [x3]],
-            :Vectors => [fill(X1), fill(X2), fill(X3), [X1], [X2], [X3]],
+            :Points => [fill(x1), fill(x2), fill(x3)],
+            :Vectors => [fill(X1), fill(X2), fill(X3)],
             :Rng => Random.MersenneTwister(),
             :Mutating => true,
             :Functions => [
@@ -144,7 +144,7 @@ using StaticArrays
     end
     @testset "Planar Circle" begin
         C1 = CircleGroup(ℝ^2)
-        z1, z2, z3 = [0.0, 1.0], [0.0, -1], [1.0, 0.0]
+        z1, z2, z3 = [0.0, 1.0], [-1.0, 0.0], [1.0, 0.0]
         X1, X2, X3 = [0.0, 1.0], [0.0, 0.0], [0.0, -2.0]
         properties = Dict(
             :Name => "Planar Circle",

@@ -11,8 +11,8 @@ const _RealCircleGroup = LieGroup{ℝ, AdditionGroupOperation, <:Circle{ℝ}}
 _doc_sym_rem = """
     sym_rem(x,[T=π])
 
-Compute symmetric remainder of `x` with respect to the interall 2*`T`, i.e.
-`(x+T)%2T`, where the default for `T` is ``π``.
+Compute the symmetric remainder of `x` with respect to the interval ``[-T, T)`` of length ``2T``,
+that is ``((x+T) \\bmod 2T) - T``, where the default for `T` is ``π``.
 """
 @doc "$(_doc_sym_rem)"
 function sym_rem(x::N, T = π) where {N <: Number}
@@ -49,8 +49,8 @@ represented as [part of the real line](@ref circle-group-real), which is the ide
 Base.adjoint(::_RealCircleGroup, g::Number, X::Number) = X
 
 _doc_conjugate_circle_group = """
-    conjugate(CircleGroup, g, h)
-    conjugate!(CircleGroup, k, g, h)
+    conjugate(::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, g, h)
+    conjugate!(::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, k, g, h)
 
 Compute the conjugation map ``c_g: $(_math(:G)) → $(_math(:G))`` given by
 ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1} = h``.
@@ -85,7 +85,7 @@ _doc_diff_inv_real_circle = """
     diff_inv(G::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, g, X)
     diff_inv!(G::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, Y, g, X)
 
-Compute the the differential ``$(_math(:d))ι_{$(_math(:G))}([g])[X]`` of the inversion ``ι_{$(_math(:G))}([g]) := [g]^{-1} = [-g]`` at ``X ∈ 𝔤``
+Compute the differential ``$(_math(:d))ι_{$(_math(:G))}([g])[X]`` of the inversion ``ι_{$(_math(:G))}([g]) := [g]^{-1} = [-g]`` at ``X ∈ 𝔤``
 in the [`LieAlgebra`](@ref) ``𝔤`` of the [real `CircleGroup`](@ref circle-group-real) `G` ``=$(_math(:G))``.
 
 ```math

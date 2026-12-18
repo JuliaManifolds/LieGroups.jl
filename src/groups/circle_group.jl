@@ -46,7 +46,7 @@ It is equipped with the group operation of adding angles
 ## As part of the 2D plane ``ℝ^2``
 
 Elements of the circle group can be represented as two dimensional
-real valued vectors ``x ∈ ℝ`` of length 1.
+real valued vectors ``x ∈ ℝ^2`` of unit norm.
 In that case the circle group is identified with the unit circle in ``ℝ^2``,
 that is the one dimensional [`Sphere`](@extref `Manifolds.Sphere`)
 

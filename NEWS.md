@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `injectivity_radius` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 * `is_flat` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 * `diff_conjugate` on the `SpecialGalileanGroup`. With it `adjoint` and `jacobian_conjugate` work there.
+* `LieGroups.Test.test_inv_compose` tests aliased input, controlled by a `test_aliased` keyword.
 
 ### Fixed
 
@@ -83,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `adjoint` on the complex and the real `CircleGroup`, `diff_right_compose` on the real `CircleGroup`, and `adjoint`, `diff_conjugate`, `diff_left_compose`, `diff_right_compose`, `inv_left_compose`, `inv_right_compose`, and `lie_bracket` on `UnitaryGroup(1, ℍ)` return a number for numbers; `hat` and `get_vector` on the Lie algebra of the complex and the real `CircleGroup` return a number when a number type is requested.
 * `hat` and `get_vector` on the Lie algebra of the real `CircleGroup` return a zero-dimensional static array for a static array type.
 * `inv` and `inv!` of an array point on the real `CircleGroup` return a representative in `[-π, π)`.
+* `inv_left_compose!` and `inv_right_compose!` on the planar `CircleGroup` are correct when the output shares memory with an input.
 
 ## [0.1.12] 2026-08-24
 

@@ -705,6 +705,7 @@ For these tests both `compose` and `inv` are required.
 * `test_left::Bool=true`: test ``g^{-1}∘h``
 * `test_mutating::Bool=true`: test the mutating functions
 * `test_right::Bool=true`: test ``g∘h^{-1}``
+* `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
 """
 function LieGroups.Test.test_inv_compose(
         G::AbstractLieGroup,
@@ -715,6 +716,7 @@ function LieGroups.Test.test_inv_compose(
         test_left::Bool = true,
         test_mutating::Bool = true,
         test_right::Bool = true,
+        test_aliased::Bool = test_mutating,
     )
     @testset "test compose inv combinations" begin
         if test_left
@@ -730,6 +732,14 @@ function LieGroups.Test.test_inv_compose(
                     k2 = copy(G, g)
                     inv_left_compose!(G, k2, g, h)
                     @test isapprox(G, k1, k2)
+                    if test_aliased
+                        k3 = copy(G, g)
+                        inv_left_compose!(G, k3, k3, h)
+                        @test isapprox(G, k1, k3)
+                        k4 = copy(G, h)
+                        inv_left_compose!(G, k4, g, k4)
+                        @test isapprox(G, k1, k4)
+                    end
                 end
             end
         end
@@ -746,6 +756,14 @@ function LieGroups.Test.test_inv_compose(
                     k2 = copy(G, g)
                     inv_right_compose!(G, k2, g, h)
                     @test isapprox(G, k1, k2)
+                    if test_aliased
+                        k3 = copy(G, g)
+                        inv_right_compose!(G, k3, k3, h)
+                        @test isapprox(G, k1, k3)
+                        k4 = copy(G, h)
+                        inv_right_compose!(G, k4, g, k4)
+                        @test isapprox(G, k1, k4)
+                    end
                 end
             end
         end
@@ -1303,6 +1321,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
                 test_left = (inv_left_compose in functions),
                 test_mutating = mutating,
                 test_right = (inv_right_compose in functions),
+                test_aliased = aliased,
             )
         end
         if (injectivity_radius in functions)
