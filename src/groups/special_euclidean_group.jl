@@ -192,6 +192,45 @@ function _check_matrix_affine(g, n; v = 1, kwargs...)
     end
     return nothing
 end
+# a matrix is no point of the product manifold, so SE(n) checks it itself
+function ManifoldsBase.is_point(
+        G::SpecialEuclideanGroup, g::AbstractMatrix; error::Symbol = :none, kwargs...
+    )
+    e = ManifoldsBase.check_size(G, g)
+    isnothing(e) && (e = ManifoldsBase.check_point(G, g; kwargs...))
+    isnothing(e) && return true
+    (error === :error) && throw(e)
+    (error === :info) && @info sprint(showerror, e)
+    (error === :warn) && @warn sprint(showerror, e)
+    return false
+end
+function ManifoldsBase.is_vector(
+        G::SpecialEuclideanGroup, g::AbstractMatrix, X::AbstractMatrix,
+        check_base_point::Bool = true; error::Symbol = :none, kwargs...,
+    )
+    check_base_point && !is_point(G, g; error = error, kwargs...) && return false
+    e = ManifoldsBase.check_size(G, g, X)
+    isnothing(e) && (e = ManifoldsBase.check_vector(G, g, X; kwargs...))
+    isnothing(e) && return true
+    (error === :error) && throw(e)
+    (error === :info) && @info sprint(showerror, e)
+    (error === :warn) && @warn sprint(showerror, e)
+    return false
+end
+function ManifoldsBase.is_point(
+        G::SpecialEuclideanGroup,
+        g::Union{SpecialEuclideanMatrixPoint, SpecialEuclideanProductPoint}; kwargs...,
+    )
+    return is_point(G, g.value; kwargs...)
+end
+function ManifoldsBase.is_vector(
+        G::SpecialEuclideanGroup,
+        g::Union{SpecialEuclideanMatrixPoint, SpecialEuclideanProductPoint},
+        X::Union{SpecialEuclideanMatrixTangentVector, SpecialEuclideanProductTangentVector},
+        check_base_point::Bool = true; kwargs...,
+    )
+    return is_vector(G, g.value, X.value, check_base_point; kwargs...)
+end
 # Order in a unified way
 function ManifoldsBase.check_point(G::LeftSpecialEuclideanGroup, g; kwargs...)
     return _check_point(G, G.manifold[1], G.manifold[2], G.op[1], G.op[2], g; kwargs...)

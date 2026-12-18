@@ -39,12 +39,22 @@ using StaticArrays
         )
         expectations = Dict(:repr => "CircleGroup()", :is_flat => true)
         LieGroups.Test.test_lie_group(C1, properties, expectations)
+        # the Lie algebra is the imaginary axis; σ = 0 gives its zero
+        X = rand(LieAlgebra(C1))
+        @test X isa Complex && real(X) == 0
+        @test rand(Random.MersenneTwister(1), LieAlgebra(C1); σ = 0.0) == 0
+        # a number type gives the number that an array type gives with the same generator
+        Y = rand(Random.MersenneTwister(1), LieAlgebra(C1), Array{ComplexF64, 0})
+        @test rand(Random.MersenneTwister(1), LieAlgebra(C1), ComplexF64) === Y[]
+        @test rand(LieAlgebra(C1), ComplexF64) isa ComplexF64
 
         properties[:Name] = "IsBit-representation of Points and Vectors"
         properties[:Mutating] = false
         properties[:Points] = [z1, z2, z3]
         properties[:Vectors] = [X1, X2, X3]
         LieGroups.Test.test_lie_group(C1, properties, expectations)
+        # conjugation is the identity map on an Abelian group, so its Jacobian is 1
+        @test jacobian_conjugate(C1, z2, z3) == ones(1, 1)
     end
     @testset "Real Circle" begin
         C2 = CircleGroup(Circle(ℝ))
@@ -79,12 +89,17 @@ using StaticArrays
         )
         expectations = Dict(:repr => "CircleGroup(ℝ)", :is_flat => true)
         LieGroups.Test.test_lie_group(C2, properties, expectations)
+        @test rand(LieAlgebra(C2)) isa Real
+        @test rand(Random.MersenneTwister(1), LieAlgebra(C2); σ = 0.0) == 0
+        @test rand(Random.MersenneTwister(1), LieAlgebra(C2), Float64) isa Float64
+        @test rand(LieAlgebra(C2), Float64) isa Float64
 
         properties[:Name] = "IsBit-representation of Points and Vectors"
         properties[:Mutating] = false
         properties[:Points] = [x1, x2, x3]
         properties[:Vectors] = [X1, X2, X3]
         LieGroups.Test.test_lie_group(C2, properties, expectations)
+        @test jacobian_conjugate(C2, x2, x3) == ones(1, 1)
 
         @testset "Edge cases" begin
             @test compose(C2, 1.0, fill(1.0)) == 2.0
@@ -140,6 +155,7 @@ using StaticArrays
         )
         expectations = Dict(:repr => "CircleGroup(Sphere(1))", :is_flat => true)
         LieGroups.Test.test_lie_group(C1, properties, expectations)
+        @test jacobian_conjugate(C1, z1, z2) == ones(1, 1)
         @test identity_element(C1) == [1.0, 0.0]
     end
 

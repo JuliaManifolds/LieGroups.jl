@@ -1,4 +1,5 @@
 using LieGroups, Test, ManifoldsBase, Random
+using Manifolds: flat
 
 @testset "Generic Lie Group Interface functions" begin
     M = LieGroups.Test.DummyManifold()
@@ -90,6 +91,9 @@ end
         @test project(𝔤, X) == project(M, p, X)
         @test project(𝔤, X, X) == project(M, p, X)
         @test zero_vector(G, Identity(G)) == [0.0, 0.0]
+        # cotangent vectors of Manifolds.jl reach its method without an ambiguity
+        @test isapprox(G, flat(G, p, X), flat(G, p, X))
+        @test !isapprox(G, flat(G, p, X), flat(G, p, 2 .* X))
 
         # B2
         B2 = DefaultLieAlgebraOrthogonalBasis()

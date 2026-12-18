@@ -320,6 +320,29 @@ function identity_element!(
     return fill!(e, 1)
 end
 
+_doc_jacobian_conjugate_abelmult = """
+    jacobian_conjugate(G::LieGroup{𝔽,<:AbelianMultiplicationGroupOperation}, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+    jacobian_conjugate!(G::LieGroup{𝔽,<:AbelianMultiplicationGroupOperation}, J, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+
+Compute the Jacobian of the conjugate ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1} = ghg^{-1}``,
+which simplifies for an [`AbelianMultiplicationGroupOperation`](@ref) to the identity matrix ``J = I_n``,
+since ``c_g(h) = h``.
+
+This can be computed in-place of `J`.
+"""
+
+@doc "$(_doc_jacobian_conjugate_abelmult)"
+jacobian_conjugate(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, h, B = DefaultLieAlgebraOrthogonalBasis()) where {𝔽}
+
+@doc "$(_doc_jacobian_conjugate_abelmult)"
+function jacobian_conjugate!(
+        ::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, J, g, h,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis(); kwargs...,
+    ) where {𝔽}
+    # conjugation is the identity map on an Abelian group
+    return copyto!(J, LinearAlgebra.I)
+end
+
 _doc_lie_bracket_abelmult = """
     lie_bracket(::LieAlgebra{𝔽,AbelianMultiplicationGroupOperation}, X, Y)
     lie_bracket!(::LieAlgebra{𝔽,AbelianMultiplicationGroupOperation}, Z, X, Y)

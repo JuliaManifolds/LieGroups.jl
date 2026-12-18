@@ -724,8 +724,7 @@ function inverse_retract_base_manifold!(
         G::AbstractLieGroup, X, g, h, m::BaseManifoldInverseRetraction
     )
     inverse_retract!(base_manifold(G), X, g, h, m.inverse_retraction)
-    # X is in TgM so we still ave to pull it back to TeM using
-    # the left group opp diff.
+    # X is in TgM so we still have to pull it back to TeM
     pull_back_tangent!(G, X, g, X)
     return X
 end
@@ -733,8 +732,7 @@ function inverse_retract_base_manifold(
         G::AbstractLieGroup, g, h, m::BaseManifoldInverseRetraction
     )
     X = inverse_retract(base_manifold(G), g, h, m.inverse_retraction)
-    # X is in TgM so we still ave to pull it back to TeM using
-    # the left group opp diff.
+    # X is in TgM so we still have to pull it back to TeM
     return pull_back_tangent(G, g, X)
 end
 
@@ -743,7 +741,7 @@ function is_identity end
     is_identity(G::AbstractLieGroup, q; kwargs...)
 
 Check whether `q` is the identity on the [`AbstractLieGroup`](@ref) ``$(_math(:G))``.
-This means it is either the [`Identity`](@ref)`{O}` with the respect to the corresponding
+This means it is either the [`Identity`](@ref)`{O}` with respect to the corresponding
 [`AbstractGroupOperation`](@ref) `O`, or (approximately) the correct point representation.
 
 # See also
@@ -777,11 +775,13 @@ end
     is_point(G::AbstractLieGroup, g; kwargs...)
 
 Check whether `g` is a valid point on the Lie Group `G`.
-This falls back to checking whether `g` is a valid point on the [`base_manifold`](@ref)`G`.
+This falls back to checking whether `g` is a valid point on the [`base_manifold`](@ref) of `G`,
 unless `g` is an [`Identity`](@ref). Then, it is checked whether it is the
 identity element corresponding to `G`.
 """
-ManifoldsBase.is_point(G::AbstractLieGroup, g; kwargs...)
+function ManifoldsBase.is_point(G::AbstractLieGroup, g; kwargs...)
+    return ManifoldsBase.is_point(base_manifold(G), g; kwargs...)
+end
 
 # resolve identity already here, everything else passes down to checks.
 
@@ -809,9 +809,17 @@ function ManifoldsBase.is_vector(
     check_base_point && !is_point(G, e; kwargs...) && return false
     return ManifoldsBase.is_point(LieAlgebra(G), X; kwargs...)
 end
+function ManifoldsBase.is_vector(
+        G::AbstractLieGroup, g::P, X, check_base_point::Bool = true; kwargs...
+    ) where {P}
+    check_base_point && !is_point(G, g; kwargs...) && return false
+    return ManifoldsBase.is_vector(
+        base_manifold(G), identity_element(G, P), X, false; kwargs...
+    )
+end
 
 """
-    isapprox(M::AbstractLieGroup, g, h; kwargs...)
+    isapprox(G::AbstractLieGroup, g, h; kwargs...)
 
 Check if points `g` and `h` from [`AbstractLieGroup`](@ref) are approximately equal.
 
@@ -847,35 +855,43 @@ function ManifoldsBase.isapprox(
     ) where {𝔽, O <: AbstractGroupOperation, O2 <: AbstractGroupOperation}
     return false
 end
+# settles the dispatch with Manifolds.jl: its cotangent vectors are compared on the manifold
+function ManifoldsBase.isapprox(
+        G::AbstractLieGroup, ξ1::Manifolds.RieszRepresenterCotangentVector,
+        ξ2::Manifolds.RieszRepresenterCotangentVector; kwargs...,
+    )
+    return isapprox(base_manifold(G), ξ1, ξ2; kwargs...)
+end
 
 _doc_jacobian_conjugate = """
-    jacobian_conjugate(G::AbstractLieGroup, g, h; basis::AbstractBasis=DefaultLieAlgebraOrthogonalBasis(); X=zero_vector(LieAlgebar(G)))
-    jacobian_conjugate!(G::AbstractLieGroup, J, g, h; basis::AbstractBasis=DefaultLieAlgebraOrthogonalBasis(); X=zero_vector(LieAlgebar(G)))
+    jacobian_conjugate(G::AbstractLieGroup, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis(); X=zero_vector(LieAlgebra(G)))
+    jacobian_conjugate!(G::AbstractLieGroup, J, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis(); X=zero_vector(LieAlgebra(G)))
 
 Compute the Jacobian of the [`conjugate`](@ref) ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1}``,
 with respect to an [`AbstractBasis`](@extref `ManifoldsBase.AbstractBasis`) of the [`LieAlgebra`](@ref).
 
-A default is implemented using [`diff_conjugate`](@ref) ``$(_math(:d))(c_g(h))[X]``:
-the ``j``th column of of the Jacobian matrix ``J`` are given by the coefficients of
-the tangent vector ``$(_math(:d))(c_g(h))[X_j]`` with respect to the basis ``B``,
+A default is implemented using [`diff_conjugate`](@ref) ``$(_math(:d))c_g(h)[X]``:
+the ``j``th column of the Jacobian matrix ``J`` is given by the coefficients of
+the tangent vector ``$(_math(:d))c_g(h)[X_j]`` with respect to the basis ``B``,
 where ``X_j`` is the ``j``th basis vector of ``B``.
 
 !!! note
-    For the case that `h` is the [`Identity`](@ref) and the relation of ``$(_math(:d))(c_g(h))[X]``
-    to the [`adjoint`](@ref) ``$(_math(:Ad))(g)``, the Jacobian then sometimes called “adjoint matrix”,
+    For the case that `h` is the [`Identity`](@ref), ``$(_math(:d))c_g(h)[X]`` is the [`adjoint`](@ref)
+    ``$(_math(:Ad))(g)[X]``, and the Jacobian is then sometimes called “adjoint matrix”,
     e.g. in [SolaDerayAtchuthan:2021](@cite), when choosing as a basis the
     [`DefaultLieAlgebraOrthogonalBasis`](@ref)`()` that is used for [`hat`](@ref) and [`vee`](@ref).
 
 ## Keyword arguments
 
-* `X=zero_vector(LieAlgebra(G))` pass an interims memory to store the Lie algebra tangent vector in.
+* `X=zero_vector(LieAlgebra(G))`: memory to store the interim Lie algebra vector in.
 """
 @doc "$(_doc_jacobian_conjugate)"
 function jacobian_conjugate(
-        G::AbstractLieGroup, g, h, B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis()
+        G::AbstractLieGroup, g, h, B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        kwargs...,
     )
     J = ManifoldsBase.allocate_result(G, jacobian_conjugate, g, h, B)
-    return jacobian_conjugate!(G, J, g, h, B)
+    return jacobian_conjugate!(G, J, g, h, B; kwargs...)
 end
 
 function jacobian_conjugate! end
@@ -995,8 +1011,7 @@ function ManifoldsBase.log!(G::AbstractLieGroup, X, g, h)
     return X
 end
 
-_doc_log = """
-    log(G::AbstractLieGroup, g, h)
+_doc_log_id = """
     log(G::AbstractLieGroup, g)
     log(G::AbstractLieGroup, g::Identity, T)
     log!(G::AbstractLieGroup, X::T, g)
@@ -1014,7 +1029,7 @@ The computation can be performed in-place of `X::T`, which then determines the t
     * the (matrix/Lie group) logarithm function `log(G, h)` which agrees with the previous one for `g` being the identity there.
 """
 
-@doc "$(_doc_log)"
+@doc "$(_doc_log_id)"
 function ManifoldsBase.log(G::AbstractLieGroup, g)
     X = allocate_result(G, log, g)
     log!(G, X, g)
@@ -1031,7 +1046,7 @@ function ManifoldsBase.log(
     return zero_vector(LieAlgebra(G), T)
 end
 
-@doc "$(_doc_log)"
+@doc "$(_doc_log_id)"
 ManifoldsBase.log!(G::AbstractLieGroup, ::Any, ::Any)
 
 function ManifoldsBase.log!(
@@ -1140,7 +1155,7 @@ push_forward_tangent!(G::AbstractLieGroup, Y, g, X; e = identity_element(G, type
 @doc "$(_doc_rand)"
 Random.rand(::AbstractLieGroup; kwargs...)
 
-# New in LIeGroups, maybe move to ManifoldsBase at some point
+# New in LieGroups, maybe move to ManifoldsBase at some point
 @doc "$(_doc_rand)"
 Random.rand(G::AbstractLieGroup, T::Type; vector_at = nothing, kwargs...)
 
@@ -1206,14 +1221,14 @@ function ManifoldsBase._retract(G::AbstractLieGroup, g, X, m::BaseManifoldRetrac
     return retract_base_manifold(G, g, X, m)
 end
 function retract_base_manifold!(G, h, g, X, m::BaseManifoldRetraction)
-    # X is in TeM so we first push it to TpM using
+    # X is in TeM so we first push it to TgM
     Y = push_forward_tangent(G, g, X)
     # now we can use the retraction on the base manifold
     retract!(base_manifold(G), h, g, Y, m.retraction)
     return h
 end
 function retract_base_manifold(G, g, X, m::BaseManifoldRetraction)
-    # X is in TeM so we first push it to TpM using
+    # X is in TeM so we first push it to TgM
     Y = push_forward_tangent(G, g, X)
     # now we can use the retraction on the base manifold
     return retract(base_manifold(G), g, Y, m.retraction)
@@ -1330,6 +1345,14 @@ function ManifoldsBase.allocate_result(
     return ManifoldsBase.allocate_result(base_manifold(G), rand)
 end
 
+# the Identity stores no data: allocate like the other arguments and keep their number type
+ManifoldsBase.number_eltype(::Identity) = Bool
+function ManifoldsBase._pick_basic_allocation_argument(
+        M::AbstractManifold, f, ::Identity, x...
+    )
+    return ManifoldsBase._pick_basic_allocation_argument(M, f, x...)
+end
+
 #
 #
 # A fallback macro for types that merely wrap the actual data
@@ -1352,10 +1375,19 @@ macro default_lie_group_fallbacks(TG, Op, TP, TV, gfield::Symbol, Xfield::Symbol
         function ManifoldsBase.allocate_result(::$TG, ::typeof(exp), X::$TV)
             return $TP(allocate(X.$Xfield))
         end
+        function ManifoldsBase.allocate_result(::$TG, ::typeof(exp), ::Identity{<:$Op}, X::$TV)
+            return $TP(allocate(X.$Xfield))
+        end
         function ManifoldsBase.allocate_result(::$TG, ::typeof(inv), g::$TP)
             return $TP(allocate(g.$gfield))
         end
         function ManifoldsBase.allocate_result(::$TG, ::typeof(log), g::$TP)
+            return $TV(allocate(g.$gfield))
+        end
+        function ManifoldsBase.allocate_result(::$TG, ::typeof(log), ::Identity{<:$Op}, g::$TP)
+            return $TV(allocate(g.$gfield))
+        end
+        function ManifoldsBase.allocate_result(::$TG, ::typeof(log), g::$TP, ::Identity{<:$Op})
             return $TV(allocate(g.$gfield))
         end
 
@@ -1364,7 +1396,7 @@ macro default_lie_group_fallbacks(TG, Op, TP, TV, gfield::Symbol, Xfield::Symbol
             return Y
         end
 
-        # Could probably even be moved to MainfoldsBase?
+        # Could probably even be moved to ManifoldsBase?
         function ManifoldsBase.check_size(G::$TG, g::$TP; kwargs...)
             return ManifoldsBase.check_size(G, g.$gfield; kwargs...)
         end

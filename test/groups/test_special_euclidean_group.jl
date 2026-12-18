@@ -358,6 +358,12 @@ include("jacobian_exp_series_reference.jl")
         X1 = SpecialEuclideanMatrixTangentVector(X)
         Xa = LieGroups.allocate_result(G, adjoint, g1, X1)
         @test Xa isa SpecialEuclideanMatrixTangentVector
+        e = Identity(G)
+        Y1 = SpecialEuclideanMatrixTangentVector([0.0 -0.2 0.3; 0.2 0.0 0.1; 0.0 0.0 0.0])
+        h1 = SpecialEuclideanMatrixPoint([0.0 -1.0 1.0; 1.0 0.0 2.0; 0.0 0.0 1.0])
+        @test isapprox(G, exp(G, e, Y1), exp(G, Y1))
+        @test isapprox(LieAlgebra(G), log(G, e, h1), log(G, h1))
+        @test isapprox(LieAlgebra(G), log(G, h1, e), log(G, inv(G, h1)))
     end
     @testset "Inverse compositions with a wrapped point as result and input" begin
         G = SpecialEuclideanGroup(2)

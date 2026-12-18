@@ -68,6 +68,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The allocating `exp`, `log`, and `inv` on the `SpecialGalileanGroup` return the array types of their argument.
 * `exp` and `log` on `SpecialGalileanGroup(3)` are accurate for small rotation angles and keep the element type of their argument.
 * `hat` on `SpecialGalileanGroup(3)` returns the requested array type for static and for ordinary coordinates.
+* `jacobian_conjugate` on a Lie group with an Abelian operation, such as the `CircleGroup`, returns the identity matrix.
+* The allocating functions accept the `Identity` as a point, for example `exp(G, Identity(G), X)`, `log(G, g, Identity(G))`, and `adjoint(G, Identity(G), X)`.
+* `is_point` on a Lie group and on its Lie algebra also checks the element in the embedding of the underlying manifold. For example a complex matrix is no point of `GeneralLinearGroup(2)`.
+* The six method ambiguities of `isapprox` between Manifolds.jl and a Lie group, a `ValidationLieGroup`, and its Lie algebra are resolved.
+* `rand` on the Lie algebra of the complex and the real `CircleGroup` returns a number, also when a number type is requested.
+* `jacobian_conjugate` accepts the keyword `X` like `jacobian_conjugate!`.
 
 ## [0.1.12] 2026-08-24
 

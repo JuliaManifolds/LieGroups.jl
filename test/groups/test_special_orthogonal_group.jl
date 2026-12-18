@@ -66,8 +66,25 @@ using LinearAlgebra: I
     Hf = SpecialOrthogonalGroup(3; parameter = :field)
     expectations2_f = merge(expectations2, Dict(:repr => "SpecialOrthogonalGroup(3; parameter=:field)"))
     LieGroups.Test.test_lie_group(Hf, properties2, expectations2_f)
+    # in the basis of hat, the adjoint of a rotation is the rotation itself
+    @test jacobian_conjugate(H, h1, Identity(H); X = zero(Y1)) ≈ h1
     push!(properties2[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
+    @testset "Identity as an argument of the allocating functions" begin
+        e = Identity(H)
+        @test exp(H, e, Y3) ≈ exp(H, Y3)
+        @test log(H, e, h2) ≈ log(H, h2)
+        @test log(H, h2, e) ≈ log(H, h2')
+        @test adjoint(H, e, Y3) ≈ Y3
+        @test conjugate(H, h2, e) ≈ I
+        @test diff_conjugate(H, h2, e, Y3) ≈ h2 * Y3 * h2'
+        @test diff_inv(H, e, Y3) ≈ -Y3
+        @test diff_left_compose(H, h2, e, Y3) ≈ Y3
+        @test diff_right_compose(H, h2, e, Y3) ≈ Y3
+        @test inv_left_compose(H, h2, e) ≈ h2'
+        @test inv_right_compose(H, e, h2) ≈ h2'
+        @test jacobian_conjugate(H, e, h2) ≈ I
+    end
     Y_s = [0.0 0.0 0.0; 0.0 0.0 -1.0e-8; 0.0 1.0e-8 0.0]
     @test isapprox(jacobian_exp(H, Y_s), I - Y_s / 2 + Y_s^2 / 6; atol = 1.0e-15)
     Y_m = [0.0 0.0 0.0; 0.0 0.0 -2.0e-4; 0.0 2.0e-4 0.0]
@@ -151,6 +168,12 @@ using LinearAlgebra: I
         X = log(G, g1, g2)
         @test X isa SMatrix{3, 3, Float64, 9}
         @test X ≈ log(G.manifold, g1, g2)
+    end
+    @testset "Lie algebra elements with complex entries" begin
+        # skew-Hermitian, so in the Lie algebra of U(3), but not real, so not in the one of SO(3)
+        Xu = [0.1im 1.0 0.0; -1.0 0.1im 0.0; 0.0 0.0 0.1im]
+        @test !is_point(LieAlgebra(SpecialOrthogonalGroup(3)), Xu)
+        @test is_point(LieAlgebra(UnitaryGroup(3)), Xu)
     end
 
     @testset "Retraction and vector transport passthrough" begin

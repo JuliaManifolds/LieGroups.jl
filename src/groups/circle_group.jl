@@ -89,6 +89,22 @@ CircleGroup(::Union{ManifoldsBase.AbstractNumbers, Circle, Euclidean, Sphere})
 #
 # Common definitions
 
+# the Lie algebra elements are numbers here, so they are drawn out of place
+function Random.rand(
+        rng::AbstractRNG, 𝔤::LieAlgebra{ℝ, O, <:Union{_ComplexCircleGroup, _RealCircleGroup}},
+        T::Type{<:Number} = typeof(identity_element(base_lie_group(𝔤)));
+        vector_at = nothing, kwargs...,
+    ) where {O <: AbstractGroupOperation}
+    G = base_lie_group(𝔤)
+    return rand(rng, base_manifold(G); vector_at = identity_element(G, T), kwargs...)
+end
+function Random.rand(
+        𝔤::LieAlgebra{ℝ, O, <:Union{_ComplexCircleGroup, _RealCircleGroup}},
+        T::Type{<:Number} = typeof(identity_element(base_lie_group(𝔤))); kwargs...
+    ) where {O <: AbstractGroupOperation}
+    return rand(Random.default_rng(), 𝔤, T; kwargs...)
+end
+
 @doc raw"""
     injectivity_radius(G)
 

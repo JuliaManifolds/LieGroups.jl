@@ -1,4 +1,5 @@
 using LieGroups, Random, Test, ManifoldsBase
+using Manifolds: flat
 
 @testset "Validation Lie group" begin
     G = TranslationGroup(3)
@@ -122,6 +123,11 @@ using LieGroups, Random, Test, ManifoldsBase
         @test !isapprox(VG, e2, e)
         @test !isapprox(VG, e, e2)
         @test isapprox(VG, e, e)
+        # cotangent vectors of Manifolds.jl reach its method without an ambiguity
+        @test isapprox(VG, flat(VG, g1, X1), flat(VG, g1, X1))
+        @test !isapprox(VG, flat(VG, g1, X1), flat(VG, g1, X2))
+        @test isapprox(LieAlgebra(VG), flat(LieAlgebra(VG), X1, X1), flat(LieAlgebra(VG), X1, X1))
+        @test !isapprox(LieAlgebra(VG), flat(LieAlgebra(VG), X1, X1), flat(LieAlgebra(VG), X1, X2))
         @test_throws DomainError isapprox(VG, e2, e2)
         @test_throws DomainError isapprox(VG, e2, g1)
         @test_throws DomainError isapprox(VG, g1, e2)
