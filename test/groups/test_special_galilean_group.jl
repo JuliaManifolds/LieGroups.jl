@@ -248,5 +248,11 @@ end
         q = ArrayPartition([1.0, 2.0, 3.0], [0.5])
         # the identity leaves every event unchanged
         @test apply(A, Identity(SE3), q) == q
+        # type stability: with static arrays any dynamic dispatch would show up as
+        # allocations, and the allocating variant must infer its return type
+        gs = ArrayPartition(SA[0.0 -1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0], SA[1.0, 0.0, 2.0])
+        qs = ArrayPartition(SA[1.0, 2.0, 3.0], SA[0.5])
+        ks = ArrayPartition(MVector(0.0, 0.0, 0.0), MVector(0.0))
+        @test (@allocated LieGroups.apply!(A, ks, gs, qs)) == 0
     end
 end

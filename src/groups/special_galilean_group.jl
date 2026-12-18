@@ -24,7 +24,7 @@ function LieGroups.apply!(A::GroupAction{RotationBoostAction}, k, g, h)
     t = submanifold_component(H, h, Val(2))[1]
 
     k_p = submanifold_component(H, k, Val(1))
-    k_p .= v * t + R * p
+    k_p .= v * t .+ R * p
 
     k_t = submanifold_component(H, k, Val(2))
     k_t .= t
