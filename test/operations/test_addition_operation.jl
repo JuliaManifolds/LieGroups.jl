@@ -18,6 +18,7 @@ using ManifoldsBase
         @test identity_element(G, Float64) == 0.0
         @test identity_element(G, Array{Float64, 0}) == fill(0.0)
         @test identity_element(G, SArray{Tuple{}, Float64}) == @SArray fill(0.0)
+        @test identity_element(G, SArray{Tuple{}, Float64}) isa SArray{Tuple{}, Float64}
         z = ManifoldsBase.ZeroVector()
         @test (e + z) === e
         @test (z + e) === e

@@ -320,8 +320,9 @@ function LieGroups.lie_bracket!(
     Y_R = submanifold_component(LieAlgebra(G), Y, Val(:Rotation))
     Z_t = submanifold_component(LieAlgebra(G), Z, Val(:Translation))
     Z_R = submanifold_component(LieAlgebra(G), Z, Val(:Rotation))
-    LieGroups.lie_bracket!(LieAlgebra(SOn), Z_R, X_R, Y_R)
+    # translation first, since it reads X_R and Y_R, which Z_R may share memory with
     Z_t .= X_R * Y_t .- Y_R * X_t
+    LieGroups.lie_bracket!(LieAlgebra(SOn), Z_R, X_R, Y_R)
     return Z
 end
 

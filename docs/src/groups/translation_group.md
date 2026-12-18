@@ -2,6 +2,7 @@
 
 ```@docs
 TranslationGroup
+injectivity_radius(::TranslationGroup)
 ```
 
-For this Lie group, all implementations are already covered by the defaults in [the generic addition operation](@ref addition-operation-sec).
+Apart from the injectivity radius, all implementations are already covered by the defaults in [the generic addition operation](@ref addition-operation-sec).

@@ -326,6 +326,11 @@ include("jacobian_exp_series_reference.jl")
             @test X4r[LieAlgebra(G2r), :] == X3[LieAlgebra(G2l), :][[2, 1]]
 
             @test norm(LieAlgebra(G2l), X4) == norm(X1)
+            # the in-place Lie bracket may overwrite its first argument
+            Z2 = copy(X2)
+            Y1 = [0.0 -0.5 2.0; 0.5 0.0 -1.0; 0.0 0.0 0.0]
+            lie_bracket!(LieAlgebra(G2l), Z2, Z2, ArrayPartition(Y1[1:2, 1:2], Y1[1:2, 3]))
+            @test convert(AbstractMatrix, SpecialEuclideanProductTangentVector(Z2)) ≈ lie_bracket(LieAlgebra(G2l), X1, Y1)
         end
         @testset "Identity element special cases" begin
             @test identity_element(G2l) == one(zeros(3, 3))

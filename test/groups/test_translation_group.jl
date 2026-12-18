@@ -1,6 +1,7 @@
 using LieGroups, Random, Test, StaticArrays
+using ManifoldsBase: is_flat
 
-begin
+@testset "Translation group" begin
     G = TranslationGroup(3)
     g1, g2, g3 = [1.0, 0.0, 0.0], [0.0, 3.0, 0.0], [1.1, 1.2, 3.3]
     X1, X2, X3 = [0.0, 1.0, 0.0], [2.0, 0.0, 0.0], [0.1, 0.2, 0.3]
@@ -20,10 +21,12 @@ begin
             exp,
             hat,
             identity_element,
+            injectivity_radius,
             inner,
             inv,
             inv_left_compose,
             inv_right_compose,
+            is_flat,
             is_identity,
             jacobian_conjugate,
             jacobian_exp,
@@ -41,6 +44,10 @@ begin
         :diff_inv => -X1,
         :diff_left_compose => X1,
         :diff_right_compose => X1,
+        # exp is the identity map, so it is injective everywhere
+        :injectivity_radius => Inf,
+        # Euclidean space is flat
+        :is_flat => true,
         # flat and Abelian: the Jacobian of exp is the identity
         :jacobian_exp => [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0],
         :lie_bracket => zero(X1),
@@ -76,6 +83,11 @@ begin
 
     @testset "StaticArrays" begin
         @test identity_element(G, SVector{3, Float64}) === zero(SVector{3, Float64})
+        @test identity_element(G, MVector{3, Float64}) isa MVector{3, Float64}
         @test identity_element(G, MVector{3, Float64}) == zero(MVector{3, Float64})
+    end
+    @testset "field parameter" begin
+        @test repr(TranslationGroup(2, 3; parameter = :field)) ==
+            "TranslationGroup(2, 3; field=ℝ, parameter=:field)"
     end
 end

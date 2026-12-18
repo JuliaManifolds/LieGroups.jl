@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `push_forward_tangent` and `pull_back_tangent` for `ProductLieGroup` and `PowerLieGroup`.
 * `is_flat` and `injectivity_radius` for `ProductLieGroup`, `PowerLieGroup`, and `ValidationLieGroup`, computed from the factors or the wrapped Lie group.
 * `push_forward_tangent` and `pull_back_tangent` for `OrthogonalGroup`, `UnitaryGroup` and `SpecialUnitaryGroup`.
+* `injectivity_radius` for the `TranslationGroup` and the three representations of the `CircleGroup`.
+* `is_flat` for the `TranslationGroup` and the three representations of the `CircleGroup`.
+* `diff_conjugate` on the `SpecialGalileanGroup`. With it `adjoint` and `jacobian_conjugate` work there.
 
 ### Fixed
 
@@ -49,6 +52,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
 * `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
 * `log` on `SpecialOrthogonalGroup(3)` and `OrthogonalGroup(3)` is accurate to machine precision for small rotation angles.
+* `show` of `TranslationGroup` and `GeneralLinearGroup` prints `parameter=:field` when the size is stored in a field.
+* `identity_element` and `hat` on the `SpecialGalileanGroup` accept the type `ArrayPartition` and return the nested representation.
+* `log!` on `SpecialGalileanGroup(3)` is correct when the result shares memory with the group element.
+* `identity_element(SpecialGalileanGroup(n), StaticArray)` returns the identity of dimension `n`.
+* `lie_bracket!` on `SpecialGalileanGroup(3)` and on the `SpecialEuclideanGroup` in `ArrayPartition` form is correct when the result shares memory with an argument.
+* The `RotationBoostAction` accepts the `Identity` as group element.
+* The `RotationBoostAction` accepts elements of `SpecialOrthogonalGroup(n) ⋉ TranslationGroup(n)` in matrix form.
+* `show` of `SpecialGalileanGroup(n)` prints `SpecialGalileanGroup(n)`.
+* The allocating `exp`, `log`, and `inv` on the `SpecialGalileanGroup` return the array types of their argument.
+* `exp` and `log` on `SpecialGalileanGroup(3)` are accurate for small rotation angles and keep the element type of their argument.
+* `hat` on `SpecialGalileanGroup(3)` returns the requested array type for static and for ordinary coordinates.
 
 ## [0.1.12] 2026-08-24
 
