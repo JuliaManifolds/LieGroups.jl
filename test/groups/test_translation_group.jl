@@ -12,28 +12,14 @@ using ManifoldsBase: is_flat
         :Rng => Random.MersenneTwister(),
         :Functions => [
             adjoint,
-            compose,
-            conjugate,
-            diff_conjugate,
-            diff_inv,
-            diff_left_compose,
-            diff_right_compose,
+            compose, conjugate,
+            diff_conjugate, diff_inv, diff_left_compose, diff_right_compose,
             exp,
             hat,
-            identity_element,
-            injectivity_radius,
-            inner,
-            inv,
-            inv_left_compose,
-            inv_right_compose,
-            is_flat,
-            is_identity,
-            jacobian_conjugate,
-            jacobian_exp,
-            lie_bracket,
-            log,
-            pull_back_tangent,
-            push_forward_tangent,
+            identity_element, injectivity_radius, inner, inv, inv_left_compose, inv_right_compose, is_flat, is_identity,
+            jacobian_conjugate, jacobian_exp,
+            lie_bracket, log,
+            pull_back_tangent, push_forward_tangent,
             rand,
             show,
             vee,
@@ -53,6 +39,8 @@ using ManifoldsBase: is_flat
         :lie_bracket => zero(X1),
     )
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    # the in-place variant with the default basis; the group is Abelian, so the Jacobian is the identity
+    @test jacobian_exp!(G, zeros(3, 3), X3) == [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
     @test identity_element(G, Vector{Float32}) isa Vector{Float32}
 
     properties2 = Dict(
@@ -85,6 +73,16 @@ using ManifoldsBase: is_flat
         @test identity_element(G, SVector{3, Float64}) === zero(SVector{3, Float64})
         @test identity_element(G, MVector{3, Float64}) isa MVector{3, Float64}
         @test identity_element(G, MVector{3, Float64}) == zero(MVector{3, Float64})
+    end
+    @testset "In-place variants with the result sharing memory with an input" begin
+        k = copy(g2)
+        @test conjugate!(G, k, g1, k) == g2
+        k = copy(g1)
+        @test conjugate!(G, k, k, g2) == g2
+        k = copy(g2)
+        @test inv_left_compose!(G, k, g1, k) == g2 - g1
+        k = copy(g2)
+        @test inv_right_compose!(G, k, k, g1) == g2 - g1
     end
     @testset "field parameter" begin
         @test repr(TranslationGroup(2, 3; parameter = :field)) ==

@@ -139,6 +139,28 @@ function ManifoldsBase.exp!(::LieGroup{𝔽, AdditionGroupOperation}, g, X) wher
     return g
 end
 
+_doc_jacobian_conjugate_add = """
+    jacobian_conjugate(G::LieGroup{𝔽,AdditionGroupOperation}, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+    jacobian_conjugate!(G::LieGroup{𝔽,AdditionGroupOperation}, J, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+
+Compute the Jacobian of the conjugate ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1} = g+h-g = h``,
+which simplifies for [`AdditionGroupOperation`](@ref) to the identity matrix ``J = I_n``.
+
+This can be computed in-place of `J`.
+"""
+
+@doc "$(_doc_jacobian_conjugate_add)"
+jacobian_conjugate(::LieGroup{𝔽, AdditionGroupOperation}, g, h, B = DefaultLieAlgebraOrthogonalBasis()) where {𝔽}
+
+@doc "$(_doc_jacobian_conjugate_add)"
+function jacobian_conjugate!(
+        ::LieGroup{𝔽, AdditionGroupOperation}, J, g, h,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis(); kwargs...,
+    ) where {𝔽}
+    # conjugation is the identity map on an Abelian group
+    return copyto!(J, LinearAlgebra.I)
+end
+
 @inline function get_vector_lie(
         ::LieAlgebra{ℝ, AdditionGroupOperation},
         c,

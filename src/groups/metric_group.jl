@@ -107,6 +107,8 @@ function identity_element!(G::MetricLieGroup, e)
     return identity_element!(base_lie_group(G), e)
 end
 
+_has_identity_element(G::MetricLieGroup, T::Type) = _has_identity_element(base_lie_group(G), T)
+
 _inv(G::MetricLieGroup, g) = inv(base_lie_group(G), g)
 _inv!(G::MetricLieGroup, k, g) = inv!(base_lie_group(G), k, g)
 

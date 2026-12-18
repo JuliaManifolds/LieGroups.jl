@@ -1,4 +1,5 @@
 using LieGroups, Test, ManifoldsBase, Random
+using Manifolds: flat
 
 @testset "Generic Lie Group Interface functions" begin
     M = LieGroups.Test.DummyManifold()
@@ -71,41 +72,58 @@ end
         @test default_basis(G, typeof(X)) == DefaultLieAlgebraOrthogonalBasis()
         @test get_coordinates(𝔤, X, B) == get_coordinates(M, q, X, B)
         @test get_coordinates(G, p, X, B) == get_coordinates(M, q, X, B)
-        Y = copy(X)
-        @test get_coordinates!(𝔤, Y, X, B) == get_coordinates!(M, Y, q, X, B)
-        @test X == Y
-        @test get_coordinates!(G, Y, p, X, B) == get_coordinates!(M, Y, q, X, B)
-        @test X == Y
+        Y = zero(X)
+        @test get_coordinates!(𝔤, Y, X, B) === Y
+        @test Y == get_coordinates(M, q, X, B)
+        Y = zero(X)
+        @test get_coordinates!(G, Y, p, X, B) === Y
+        @test Y == get_coordinates(M, q, X, B)
         c = [0.0, 1.0]
         @test get_vector(𝔤, c, B) == get_vector(M, q, c, B)
         @test get_vector(G, p, c, B) == get_vector(M, q, c, B)
+        @test get_vector(G, c, B) == get_vector(M, q, c, B)
         @test get_vector(𝔤, c, B; tangent_vector_type = Vector{Float64}) ==
             get_vector(M, q, c, B)
-        d = copy(c)
-        @test get_vector!(𝔤, d, c, B) == get_vector!(M, d, q, c, B)
-        @test c == d
-        @test get_vector!(G, d, p, c, B) == get_vector!(M, d, q, c, B)
-        @test c == d
+        d = zero(c)
+        @test get_vector!(𝔤, d, c, B) === d
+        @test d == get_vector(M, q, c, B)
+        d = zero(c)
+        @test get_vector!(G, d, p, c, B) === d
+        @test d == get_vector(M, q, c, B)
+        d = zero(c)
+        @test get_vector!(G, d, c, B) === d
+        @test d == get_vector(M, q, c, B)
         @test project(G, p) == project(M, p)
         @test project(𝔤, X) == project(M, p, X)
         @test project(𝔤, X, X) == project(M, p, X)
         @test zero_vector(G, Identity(G)) == [0.0, 0.0]
+        # cotangent vectors of Manifolds.jl reach its method without an ambiguity
+        @test isapprox(G, flat(G, p, X), flat(G, p, X))
+        @test !isapprox(G, flat(G, p, X), flat(G, p, 2 .* X))
 
         # B2
         B2 = DefaultLieAlgebraOrthogonalBasis()
         @test get_vector(𝔤, c, B2) == c #on Euclidean this is the same
         @test get_vector(𝔤, c, B2; tangent_vector_type = Vector{Float64}) == c
-        @test get_vector(𝔤, c, B2; tangent_vector_type = Vector{Float64}) == c
+        @test get_vector!(𝔤, zero(c), c, B2) == c
         @test hat(𝔤, c) == c # and hat/vee as well
+        cb = big.(c) ./ 3
+        @test hat(𝔤, cb) == cb
         # Real fallback test here not 100% accurate
         𝔤2 = LieAlgebra(LieGroup(ManifoldsBase.DefaultManifold(), AdditionGroupOperation()))
-        @test norm(𝔤, 2) == 2.0
+        @test norm(𝔤2, -2.0) == 2.0
+        # the documented default: the inner product of the manifold at the identity
+        𝔱 = LieAlgebra(TranslationGroup(2; field = ℂ))
+        @test inner(𝔱, [1.0 + 2.0im, 0.0], [1.0 + 2.0im, 0.0]) == 5.0
         # Rand cases pass through tests
         Random.seed!(42)
         @test is_point(𝔤, rand(𝔤, Vector{Float64}))
         @test all(is_point.(Ref(𝔤), rand(𝔤, 3)))
         rng = Random.MersenneTwister()
         @test is_point(𝔤, rand(rng, 𝔤, Vector{Float64}))
+        # σ = 0 gives the zero vector
+        @test rand(𝔤; σ = 0.0) == zeros(2)
+        @test rand!(𝔤, ones(2); σ = 0.0) == zeros(2)
     end
     @testset "Defaults on a nearly empty (non-implemented) Lie group" begin
         G = LieGroup(

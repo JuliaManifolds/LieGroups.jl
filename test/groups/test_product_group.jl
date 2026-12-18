@@ -126,4 +126,10 @@ using LieGroups, Test, ManifoldsBase, Random, RecursiveArrayTools, LinearAlgebra
         # Check constructor for more than 2 Lie groups
         @test ProductLieGroup(G, G, G, G) == H
     end
+    @testset "hat keeps the number types of the factors and of the coordinates" begin
+        𝔥 = LieAlgebra(CircleGroup() × TranslationGroup(2))
+        @test is_point(𝔥, hat(𝔥, [0.1, 0.2, 0.3]))
+        𝔨 = LieAlgebra(SpecialOrthogonalGroup(2) × TranslationGroup(2))
+        @test eltype(hat(𝔨, big.([0.1, 0.2, 0.3]))) == BigFloat
+    end
 end

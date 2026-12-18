@@ -68,6 +68,16 @@ using ManifoldsBase: ℝ, ℂ, ℍ
             expectations2,
         )
         @test identity_element(G, QuaternionF64) == Quaternions.quat(1.0)
+        # numbers in, numbers out: each result is the entry of the 1×1 matrix form
+        X, Y = quat(0.0, 0.3, -0.2, 0.1), quat(0.0, -0.1, 0.4, 0.2)
+        m(q) = fill(q, 1, 1)
+        @test inv_left_compose(G, g2, g3) == inv_left_compose(G, m(g2), m(g3))[1]
+        @test inv_right_compose(G, g2, g3) == inv_right_compose(G, m(g2), m(g3))[1]
+        @test adjoint(G, g2, X) == adjoint(G, m(g2), m(X))[1]
+        @test diff_conjugate(G, g2, g3, X) == diff_conjugate(G, m(g2), m(g3), m(X))[1]
+        @test diff_left_compose(G, g2, g3, X) == diff_left_compose(G, m(g2), m(g3), m(X))[1]
+        @test diff_right_compose(G, g2, g3, X) == diff_right_compose(G, m(g2), m(g3), m(X))[1]
+        @test lie_bracket(LieAlgebra(G), X, Y) == lie_bracket(LieAlgebra(G), m(X), m(Y))[1]
     end
     @testset "Quaternion Unitary group (1x1 matrices)" begin
         G = UnitaryGroup(1, ℍ)

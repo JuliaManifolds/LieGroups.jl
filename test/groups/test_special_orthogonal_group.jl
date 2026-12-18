@@ -66,8 +66,25 @@ using LinearAlgebra: I
     Hf = SpecialOrthogonalGroup(3; parameter = :field)
     expectations2_f = merge(expectations2, Dict(:repr => "SpecialOrthogonalGroup(3; parameter=:field)"))
     LieGroups.Test.test_lie_group(Hf, properties2, expectations2_f)
+    # in the basis of hat, the adjoint of a rotation is the rotation itself
+    @test jacobian_conjugate(H, h1, Identity(H); X = zero(Y1)) ≈ h1
     push!(properties2[:Functions], jacobian_exp)
     LieGroups.Test.test_lie_group(H, properties2, expectations2)
+    @testset "Identity as an argument of the allocating functions" begin
+        e = Identity(H)
+        @test exp(H, e, Y3) ≈ exp(H, Y3)
+        @test log(H, e, h2) ≈ log(H, h2)
+        @test log(H, h2, e) ≈ log(H, h2')
+        @test adjoint(H, e, Y3) ≈ Y3
+        @test conjugate(H, h2, e) ≈ I
+        @test diff_conjugate(H, h2, e, Y3) ≈ h2 * Y3 * h2'
+        @test diff_inv(H, e, Y3) ≈ -Y3
+        @test diff_left_compose(H, h2, e, Y3) ≈ Y3
+        @test diff_right_compose(H, h2, e, Y3) ≈ Y3
+        @test inv_left_compose(H, h2, e) ≈ h2'
+        @test inv_right_compose(H, e, h2) ≈ h2'
+        @test jacobian_conjugate(H, e, h2) ≈ I
+    end
     Y_s = [0.0 0.0 0.0; 0.0 0.0 -1.0e-8; 0.0 1.0e-8 0.0]
     @test isapprox(jacobian_exp(H, Y_s), I - Y_s / 2 + Y_s^2 / 6; atol = 1.0e-15)
     Y_m = [0.0 0.0 0.0; 0.0 0.0 -2.0e-4; 0.0 2.0e-4 0.0]
@@ -84,10 +101,16 @@ using LinearAlgebra: I
     # One special case – maybe add to test suite?
     # Hit cosθ = -1
     e = Identity(H)
+    @test is_vector(H, e, Y1, true; error = :error)
     g_e = [1.0 0.0 0.0; 0.0 -1.0 0.0; 0.0 0.0 -1.0]
     X_e = [0.0 0.0 0.0; 0.0 0.0 -π; 0.0 π 0.0]
+    @test get_vector(H, e, [0.1, 0.2, 0.3], DefaultLieAlgebraOrthogonalBasis()) ==
+        [0.0 -0.3 0.2; 0.3 0.0 -0.1; -0.2 0.1 0.0]
     @test isapprox(LieAlgebra(H), log(H, g_e), X_e)
     @test isapprox(H, exp(H, X_e), g_e)
+    Y = zero(Y1)
+    @test log!(H, Y, h1, h2) === Y
+    @test isapprox(LieAlgebra(H), Y, log(H, h1' * h2))
     # angles just below π about both orientations of the axis
     for s in (1, -1)
         θ = s * (π - 1.0e-4)
@@ -137,6 +160,16 @@ using LinearAlgebra: I
             @test isapprox(log(J, Q * LieGroups.Test.rotation_matrix(4, 2, 1, θ) * Q'), Xθ; atol = 1.0e-12)
         end
     end
+    @testset "is_point on a Lie algebra: the positional Boolean and values of other types" begin
+        𝔥 = LieAlgebra(SpecialOrthogonalGroup(3))
+        Xn = [0.0 0.0 0.0; 0.0 0.0 0.0; 0.0 0.0 1.0] # not skew-symmetric
+        # the positional Boolean is the shorthand of ManifoldsBase for error = :error
+        @test_throws DomainError is_point(𝔥, Xn, true)
+        # coordinates are no element of 𝔰𝔬(3), as is_point on the group reports for points
+        @test !is_point(𝔥, [1.0, 2.0, 3.0])
+        @test_throws DomainError is_point(𝔥, [1.0, 2.0, 3.0]; error = :error)
+        @test is_point(𝔥, hat(𝔥, [1.0, 2.0, 3.0]); error = :error)
+    end
 
     @testset "StaticArrays.jl specializations" begin
         G = SpecialOrthogonalGroup(3)
@@ -145,6 +178,12 @@ using LinearAlgebra: I
         X = log(G, g1, g2)
         @test X isa SMatrix{3, 3, Float64, 9}
         @test X ≈ log(G.manifold, g1, g2)
+    end
+    @testset "Lie algebra elements with complex entries" begin
+        # skew-Hermitian, so in the Lie algebra of U(3), but not real, so not in the one of SO(3)
+        Xu = [0.1im 1.0 0.0; -1.0 0.1im 0.0; 0.0 0.0 0.1im]
+        @test !is_point(LieAlgebra(SpecialOrthogonalGroup(3)), Xu)
+        @test is_point(LieAlgebra(UnitaryGroup(3)), Xu)
     end
 
     @testset "Retraction and vector transport passthrough" begin

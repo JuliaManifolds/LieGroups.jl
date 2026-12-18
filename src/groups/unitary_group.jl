@@ -19,6 +19,13 @@ function UnitaryGroup(n::Int, 𝔽::AbstractNumbers = ManifoldsBase.ℂ; kwargs.
     return UnitaryGroup{𝔽, typeof(U).parameters[2]}(U, MatrixMultiplicationGroupOperation())
 end
 
+# Ad(g)[X] = gXg^{-1} for unit quaternions as numbers
+function Base.adjoint(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number, X::Number
+    )
+    return g * (X / g)
+end
+
 function ManifoldsBase.check_size(
         ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number
     )
@@ -40,6 +47,26 @@ function conjugate(
         G::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number, h::Number
     )
     return g * h * inv(G, g)
+end
+
+# the differentials of the multiplication for unit quaternions as numbers
+function diff_conjugate(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}},
+        g::Number, h::Number, X::Number,
+    )
+    return g * (X / g)
+end
+function diff_left_compose(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}},
+        g::Number, h::Number, X::Number,
+    )
+    return (h \ X) * h
+end
+function diff_right_compose(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}},
+        g::Number, h::Number, X::Number,
+    )
+    return X
 end
 
 function Base.exp(
@@ -77,6 +104,27 @@ end
 
 _inv(::UnitaryGroup, g) = adjoint(g)
 _inv!(G::UnitaryGroup, h, g) = copyto!(G, h, adjoint(g))
+
+function inv_left_compose(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number, h::Number
+    )
+    return g \ h
+end
+function inv_right_compose(
+        ::UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number, h::Number
+    )
+    return g / h
+end
+
+function lie_bracket(
+        ::LieAlgebra{
+            𝔽, MatrixMultiplicationGroupOperation,
+            <:UnitaryGroup{ℍ, ManifoldsBase.TypeParameter{Tuple{1}}},
+        },
+        X::Number, Y::Number,
+    ) where {𝔽}
+    return X * Y - Y * X
+end
 
 function Base.log(
         ::UnitaryGroup{ManifoldsBase.ℍ, ManifoldsBase.TypeParameter{Tuple{1}}}, g::Number

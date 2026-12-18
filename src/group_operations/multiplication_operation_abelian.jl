@@ -40,11 +40,11 @@ function _compose!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, 
 end
 
 function conjugate(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, h) where {𝔽}
-    return g
+    return h
 end
 
-function conjugate!(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, g, h) where {𝔽}
-    return copyto!(k, g)
+function conjugate!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, g, h) where {𝔽}
+    return copyto!(G, k, h)
 end
 
 _doc_diff_conjugate_abelmul = """
@@ -99,6 +99,9 @@ $(_math(:d))ι_{$(_math(:G))}(g)[X] = -gXg^{-1} = -X.
 
 This can be computed in-place of `Y` if `Y` is `mutable`.
 """
+
+@doc "$(_doc_diff_inv_abelmult)"
+diff_inv(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, X) where {𝔽}
 
 @doc "$(_doc_diff_inv_abelmult)"
 function diff_inv!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, Y, g, X) where {𝔽}
@@ -318,6 +321,29 @@ function identity_element!(
         ::LieGroup{𝔽, AbelianMultiplicationGroupOperation}, e::AbstractArray{<:Number, 0}
     ) where {𝔽}
     return fill!(e, 1)
+end
+
+_doc_jacobian_conjugate_abelmult = """
+    jacobian_conjugate(G::LieGroup{𝔽,<:AbelianMultiplicationGroupOperation}, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+    jacobian_conjugate!(G::LieGroup{𝔽,<:AbelianMultiplicationGroupOperation}, J, g, h, B::AbstractBasis=DefaultLieAlgebraOrthogonalBasis())
+
+Compute the Jacobian of the conjugate ``c_g(h) = g$(_math(:∘))h$(_math(:∘))g^{-1} = ghg^{-1}``,
+which simplifies for an [`AbelianMultiplicationGroupOperation`](@ref) to the identity matrix ``J = I_n``,
+since ``c_g(h) = h``.
+
+This can be computed in-place of `J`.
+"""
+
+@doc "$(_doc_jacobian_conjugate_abelmult)"
+jacobian_conjugate(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, h, B = DefaultLieAlgebraOrthogonalBasis()) where {𝔽}
+
+@doc "$(_doc_jacobian_conjugate_abelmult)"
+function jacobian_conjugate!(
+        ::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, J, g, h,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis(); kwargs...,
+    ) where {𝔽}
+    # conjugation is the identity map on an Abelian group
+    return copyto!(J, LinearAlgebra.I)
 end
 
 _doc_lie_bracket_abelmult = """

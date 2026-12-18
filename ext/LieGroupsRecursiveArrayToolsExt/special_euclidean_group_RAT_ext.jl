@@ -10,14 +10,14 @@ LieGroups._check_matrix_affine(::ArrayPartition, ::Int; kwargs...) = nothing
 function LieGroups.apply!(
         ::GroupAction{LeftMultiplicationGroupAction, <:LieGroups.LeftSpecialEuclideanGroup, <:LieGroups.Euclidean}, q, g::ArrayPartition, p
     )
-    mul!(q, g.x[1], p)
+    Base.mightalias(q, p) ? (q .= g.x[1] * p) : mul!(q, g.x[1], p)
     q .+= g.x[2]
     return q
 end
 function LieGroups.apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.RightSpecialEuclideanGroup, <:LieGroups.Euclidean}, q, g::ArrayPartition, p
     )
-    mul!(q, g.x[2], p)
+    Base.mightalias(q, p) ? (q .= g.x[2] * p) : mul!(q, g.x[2], p)
     q .+= g.x[1]
     return q
 end
@@ -26,14 +26,14 @@ function LieGroups.diff_apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.LeftSpecialEuclideanGroup, <:LieGroups.Euclidean},
         Y, g::ArrayPartition, p, X
     )
-    mul!(Y, g.x[1], X)
+    Base.mightalias(Y, X) ? (Y .= g.x[1] * X) : mul!(Y, g.x[1], X)
     return Y
 end
 function LieGroups.diff_apply!(
         ::GroupAction{LieGroups.LeftMultiplicationGroupAction, <:LieGroups.RightSpecialEuclideanGroup, <:LieGroups.Euclidean},
         Y, g::ArrayPartition, p, X
     )
-    mul!(Y, g.x[2], X)
+    Base.mightalias(Y, X) ? (Y .= g.x[2] * X) : mul!(Y, g.x[2], X)
     return Y
 end
 #
@@ -55,7 +55,7 @@ function Base.convert(
     n = size(v[1])[1]
     A = zeros(T, n + 1, n + 1)
     A[(n + 1), (n + 1)] = one(T)
-    # We do not know whether g.value ir (R,t) or (t,R) so we have to depend on sizes
+    # We do not know whether g.value is (R,t) or (t,R) so we have to depend on sizes
     s = size(v[1])
     if length(s) == 2 # (R,t)
         A[1:n, 1:n] .= v[1]
@@ -162,9 +162,17 @@ function ManifoldsBase.exp!(
         g::ArrayPartition,
         X::ArrayPartition,
     )
-    # This is up to the dispatch types a nearly copy of the matrix case, since
+    # This is up to the dispatch types a nearly copy of the matrix case,
     # but we can skip to initialise the constant areas
     LieGroups._exp_SE3!(G, g, X)
+    return g
+end
+
+# any other dimension or size parameter: the exponential of the matrix representation
+function ManifoldsBase.exp!(G::SpecialEuclideanGroup, g::ArrayPartition, X::ArrayPartition)
+    A = exp(G, convert(AbstractMatrix, SpecialEuclideanProductTangentVector(X)))
+    copyto!(submanifold_component(G, g, :Rotation), submanifold_component(G, A, :Rotation))
+    copyto!(submanifold_component(G, g, :Translation), submanifold_component(G, A, :Translation))
     return g
 end
 
@@ -232,6 +240,14 @@ function ManifoldsBase.log!(
     return X
 end
 
+# any other dimension or size parameter: the logarithm of the matrix representation
+function ManifoldsBase.log!(G::SpecialEuclideanGroup, X::ArrayPartition, g::ArrayPartition)
+    A = log(G, convert(AbstractMatrix, SpecialEuclideanProductPoint(g)))
+    copyto!(submanifold_component(G, X, :Rotation), submanifold_component(G, A, :Rotation))
+    copyto!(submanifold_component(G, X, :Translation), submanifold_component(G, A, :Translation))
+    return X
+end
+
 function LieGroups.jacobian_exp!(
         G::SpecialEuclideanGroup{<:ManifoldsBase.TypeParameter{Tuple{2}}},
         J::AbstractMatrix,
@@ -281,7 +297,7 @@ _doc_lie_bracket_SEn_RAT = """
     lie_bracket!(𝔰𝔢::LieAlgebra{ℝ, SpecialEuclideanGroupOperation, SpecialEuclideanGroup}, Z::ArrayPartition, X::ArrayPartition, Y::ArrayPartition)
 
 Calculate the Lie bracket between elements `X` and `Y` of the Lie algebra of the [`SpecialEuclideanGroup`](@ref).
-For the representation as a matrix and a vector, cf. [`SpecialEuclideanProductTangentVector`](@ref) or a `ArrayPartition`
+For the representation as a matrix and a vector, cf. [`SpecialEuclideanProductTangentVector`](@ref) or an `ArrayPartition`
 every Lie algebra element is represented as a pair ``X = (X_{$(LieGroups._tex(:text, "R"))}, X_$(LieGroups._tex(:text, "t")))``
 or a rotation matrix and a translation vector, respectively.
 

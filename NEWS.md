@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `injectivity_radius` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 * `is_flat` for the `TranslationGroup` and the three representations of the `CircleGroup`.
 * `diff_conjugate` on the `SpecialGalileanGroup`. With it `adjoint` and `jacobian_conjugate` work there.
+* `LieGroups.Test.test_inv_compose` tests aliased input, controlled by a `test_aliased` keyword.
+* `diff_conjugate` and `diff_inv` on the `SpecialEuclideanGroup`. With them `adjoint` and `jacobian_conjugate` work there.
 
 ### Fixed
 
@@ -52,6 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `show` of `OrthogonalGroup`, `SpecialOrthogonalGroup`, and `SpecialUnitaryGroup` prints `parameter=:field` when the size is stored in a field.
 * `jacobian_exp` on `SpecialOrthogonalGroup(3)` is accurate to machine precision also for small rotation angles.
 * `log` on `SpecialOrthogonalGroup(3)` and `OrthogonalGroup(3)` is accurate to machine precision for small rotation angles.
+* `log!(G, X, g, h)` returns `X`.
+* `vector_transport_to` with a `BaseManifoldVectorTransportMethod` returns the transported vector, pulled back to the Lie algebra at the target point.
+* `conjugate!`, `inv_left_compose!`, and `inv_right_compose!` are correct when the output shares memory with an input.
+* `get_vector(G, Identity(G), c, B)` returns the Lie algebra vector with coordinates `c`.
+* `is_vector(G, Identity(G), X, true)` checks `X` on the Lie algebra like `is_vector(G, Identity(G), X)`.
 * `show` of `TranslationGroup` and `GeneralLinearGroup` prints `parameter=:field` when the size is stored in a field.
 * `identity_element` and `hat` on the `SpecialGalileanGroup` accept the type `ArrayPartition` and return the nested representation.
 * `log!` on `SpecialGalileanGroup(3)` is correct when the result shares memory with the group element.
@@ -63,6 +70,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The allocating `exp`, `log`, and `inv` on the `SpecialGalileanGroup` return the array types of their argument.
 * `exp` and `log` on `SpecialGalileanGroup(3)` are accurate for small rotation angles and keep the element type of their argument.
 * `hat` on `SpecialGalileanGroup(3)` returns the requested array type for static and for ordinary coordinates.
+* `jacobian_conjugate` on a Lie group with an Abelian operation, such as the `CircleGroup`, returns the identity matrix.
+* The allocating functions accept the `Identity` as a point, for example `exp(G, Identity(G), X)`, `log(G, g, Identity(G))`, and `adjoint(G, Identity(G), X)`.
+* `is_point` on a Lie group and on its Lie algebra also checks the element in the embedding of the underlying manifold. For example a complex matrix is no point of `GeneralLinearGroup(2)`.
+* The six method ambiguities of `isapprox` between Manifolds.jl and a Lie group, a `ValidationLieGroup`, and its Lie algebra are resolved.
+* `rand` on the Lie algebra of the complex and the real `CircleGroup` returns a number, also when a number type is requested.
+* `jacobian_conjugate` accepts the keyword `X` like `jacobian_conjugate!`.
+* `jacobian_exp` on a Lie group that does not implement it throws a `MethodError`.
+* `jacobian_exp!(G, J, X)` uses the default basis `DefaultLieAlgebraOrthogonalBasis()`.
+* `sym_rem` and `exp` on the real `CircleGroup` return a representative in `[-π, π)` for every angle, keep the precision of `BigFloat`, and accept `π`.
+* `conjugate` and `conjugate!` on the `CircleGroup` and for the `AbelianMultiplicationGroupOperation` return `h`, since ``c_g(h) = h`` on an Abelian group.
+* `exp(G, Identity(G), X)` and `exp!(G, h, Identity(G), X)` on the real `CircleGroup` return the Lie group exponential of `X`.
+* `push_forward_tangent` and `pull_back_tangent` work on the three representations of the `CircleGroup`.
+* `adjoint` on the complex and the real `CircleGroup`, `diff_right_compose` on the real `CircleGroup`, and `adjoint`, `diff_conjugate`, `diff_left_compose`, `diff_right_compose`, `inv_left_compose`, `inv_right_compose`, and `lie_bracket` on `UnitaryGroup(1, ℍ)` return a number for numbers; `hat` and `get_vector` on the Lie algebra of the complex and the real `CircleGroup` return a number when a number type is requested.
+* `hat` and `get_vector` on the Lie algebra of the real `CircleGroup` return a zero-dimensional static array for a static array type.
+* `inv` and `inv!` of an array point on the real `CircleGroup` return a representative in `[-π, π)`.
+* `inv_left_compose!` and `inv_right_compose!` on the planar `CircleGroup` are correct when the output shares memory with an input.
+* `rand` and `rand!` on a `LieAlgebra` accept the keyword `σ`, and `rand(𝔤, n)` returns `n` Lie algebra elements in the representation of the group.
+* `is_point(𝔤, X, true)` on a `LieAlgebra` throws for an invalid `X`, as on a manifold, and `is_point` returns `false` for a value of a type without an identity element of the Lie group, or reports it according to `error`.
+* `get_vector` and `get_vector!` on a Lie group accept coordinates without a point, as documented, and return the element of the Lie algebra.
+* `inner` on a `LieAlgebra` falls back to the inner product of the underlying manifold at the identity element.
+* `exp!` and `log!` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)`, and `exp!` on `SpecialGalileanGroup(3)`, are correct when the output shares memory with the input.
+* `hat` and `get_vector` in the `DefaultLieAlgebraOrthogonalBasis` keep an element type of the coordinates that is wider than that of the group, for example `BigFloat`.
+* `log` on `SpecialEuclideanGroup(3)` fixed for rotations by π and for rotation angles close to π.
+* The action of the `SpecialEuclideanGroup` on `Euclidean` accepts all point representations and the `Identity`, and `apply!` and `diff_apply!` may write into their input.
+* `apply` of `ColumnwiseGroupAction(LeftMultiplicationGroupAction())` with a `SpecialEuclideanGroup` moves each column by the rotation and the translation.
+* `log` on `SpecialEuclideanGroup` throws a `DomainError` at a rotation by π, where the logarithm is not unique, instead of an `InexactError`.
+* `diff_left_compose!` on the `SpecialEuclideanGroup` accepts the `Identity` as its second point.
+* `show` of the `SpecialEuclideanGroup` prints `parameter=:field` for the field variant.
+* `zero_vector!` on the Lie algebra of the `SpecialEuclideanGroup` accepts a `SpecialEuclideanMatrixTangentVector` and a `SpecialEuclideanProductTangentVector`.
+* `exp` and `log` on the `SpecialEuclideanGroup` accept `ArrayPartition` elements in every dimension and with `parameter=:field`.
+* `g[G, i]` with an integer `i` on the `SpecialEuclideanGroup` and its Lie algebra returns the `i`-th factor also for matrices, the point and tangent vector types, and the `Identity`.
+* `jacobian_exp` on `SpecialEuclideanGroup(2)` keeps its accuracy for rotation angles just above 10⁻⁴.
+* `jacobian_exp` on `SpecialEuclideanGroup(3)` uses the correct small-angle expansion and keeps its accuracy for rotation angles around 10⁻⁴.
+* `exp` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)` keeps full precision for small rotation angles, keeps the precision of `BigFloat`, and is finite for tiny rotation angles.
 
 ## [0.1.12] 2026-08-24
 

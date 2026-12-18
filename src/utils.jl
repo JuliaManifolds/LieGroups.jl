@@ -21,7 +21,7 @@ function angles_4d_skew_sym_matrix(A)
     return sqrt(halfb + sqrtdisc), sqrt(halfb - sqrtdisc)
 end
 
-_doc_cos_amlges_4d_rotation_matrix = """
+_doc_cos_angles_4d_rotation_matrix = """
     cos_angles_4d_rotation_matrix(R)
 
 4D rotations can be described by two orthogonal planes that are unchanged by
@@ -44,7 +44,7 @@ By convention, the returned values are sorted in decreasing order.
 See also [`angles_4d_skew_sym_matrix`](@ref).
 """
 
-@doc "$(_doc_cos_amlges_4d_rotation_matrix)"
+@doc "$(_doc_cos_angles_4d_rotation_matrix)"
 function cos_angles_4d_rotation_matrix(R)
     a = tr(R)
     b = sqrt(clamp(2 * dot(transpose(R), R) - a^2 + 8, 0, Inf))
@@ -52,10 +52,11 @@ function cos_angles_4d_rotation_matrix(R)
 end
 
 """
-    log_safe!(y, x)
+    log_safe!(Y, A)
 
-Compute the matrix logarithm of `x`. If the eltype of `y` is real, then the imaginary part
-of `x` is ignored, and a `DomainError` is raised if `real(x)` has no real logarithm.
+Compute the principal matrix logarithm of `A` in-place of `Y`. If the eltype of `Y` is real,
+then the imaginary part of `A` is ignored, and a `DomainError` is raised if `real(A)` has a
+real eigenvalue ``λ ≤ 0``, even when a real logarithm exists, as for ``A = -I_2``.
 """
 function log_safe!(Y, A)
     if eltype(Y) <: Real

@@ -218,6 +218,15 @@ end
         inv!(G, inv_g2, g2)
         ε2 = identity_element(G)
         compose!(G, ε2, inv_g2, g2)
+        # the in-place exponential may overwrite its argument, compare with the 5×5 matrices
+        c3 = [1.0, 2.0, 3.0, 0.5, -1.0, 2.0, 0.4, -0.8, 0.6, 0.7] # ν not parallel to the axis
+        gm = exp(_sgal3_screw(c3))
+        X3 = hat(LieAlgebra(G), c3, typeof(ε))
+        @test exp!(G, X3, X3) === X3
+        @test X3.x[1].x[1] ≈ gm[1:3, 1:3]
+        @test X3.x[1].x[2] ≈ gm[1:3, 4]
+        @test X3.x[2].x[1] ≈ gm[1:3, 5]
+        @test X3.x[2].x[2][1] ≈ gm[4, 5]
 
         @test isapprox(G, X1, X2)
         # the in-place Lie bracket may overwrite its first argument

@@ -62,8 +62,8 @@ function LieGroups.exp!(
 
     M_SO3 = SpecialOrthogonalGroup(3)
     exp!(M_SO3, h.x[1].x[1], θ⃗ₓ)
-    h.x[1].x[2] .= Q * ν
     h.x[2].x[1] .= Q * ρ + P * ν .* Δt
+    h.x[1].x[2] .= Q * ν
     h.x[2].x[2] .= Δt
 
     return h

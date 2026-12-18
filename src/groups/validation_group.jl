@@ -578,6 +578,20 @@ function ManifoldsBase.isapprox(
     ) where {𝔽, O <: AbstractGroupOperation, O2 <: AbstractGroupOperation}
     return isapprox(G.lie_group, g, h; kwargs...)
 end
+# settle the dispatch with Manifolds.jl: its cotangent vectors are compared on the wrapped group
+function ManifoldsBase.isapprox(
+        G::ValidationLieGroup, ξ1::Manifolds.RieszRepresenterCotangentVector,
+        ξ2::Manifolds.RieszRepresenterCotangentVector; kwargs...,
+    )
+    return isapprox(G.lie_group, ξ1, ξ2; kwargs...)
+end
+function ManifoldsBase.isapprox(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup},
+        ξ1::Manifolds.RieszRepresenterCotangentVector,
+        ξ2::Manifolds.RieszRepresenterCotangentVector; kwargs...,
+    ) where {𝔽, O <: AbstractGroupOperation}
+    return isapprox(LieAlgebra(base_lie_group(𝔤).lie_group), ξ1, ξ2; kwargs...)
+end
 function ManifoldsBase.isapprox(
         𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, X, Y; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
