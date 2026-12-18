@@ -8,11 +8,17 @@ function _Q(θ⃗)
     θ = norm(θ⃗)
     if θ ≈ 0
         return SMatrix{3, 3, T}(I)
+    elseif θ < 1.0e-2 # Taylor expansions, numerically robust near θ = 0
+        # coefficients of Θ = θ u^∧ and Θ² in [Kelly:2025, eq. (43)]
+        Θ = _skew(θ⃗)
+        a = evalpoly(θ^2, (inv(T(2)), inv(T(-24)), inv(T(720)), inv(T(-40320))))
+        b = evalpoly(θ^2, (inv(T(6)), inv(T(-120)), inv(T(5040)), inv(T(-362880))))
+        return SMatrix{3, 3, T}(I) + a * Θ + b * Θ^2
     else
         u = θ⃗ / θ
-        sθ, cθ = sincos(θ)
         uₓ = _skew(u)
-        return SMatrix{3, 3, T}(I) + (1 - cθ) / θ * uₓ + (θ - sθ) / θ * uₓ^2
+        # 1 - cos(θ) = 2sin²(θ/2) avoids the cancellation for small θ
+        return SMatrix{3, 3, T}(I) + 2 * sin(θ / 2)^2 / θ * uₓ + (θ - sin(θ)) / θ * uₓ^2
     end
 end
 
@@ -21,14 +27,20 @@ function _P(θ⃗)
     T = eltype(θ⃗)
     θ = norm(θ⃗)
     if θ ≈ 0
-        return 1 / 2 * SMatrix{3, 3, T}(I)
+        return SMatrix{3, 3, T}(I) / 2
+    elseif θ < 1.0e-2 # Taylor expansions, numerically robust near θ = 0
+        # coefficients of Θ = θ u^∧ and Θ² in [Kelly:2025, eq. (44)]
+        Θ = _skew(θ⃗)
+        b = evalpoly(θ^2, (inv(T(6)), inv(T(-120)), inv(T(5040)), inv(T(-362880))))
+        d = evalpoly(θ^2, (inv(T(24)), inv(T(-720)), inv(T(40320)), inv(T(-3628800))))
+        return SMatrix{3, 3, T}(I) / 2 + b * Θ + d * Θ^2
     else
         u = θ⃗ / θ
-        sθ, cθ = sincos(θ)
         uₓ = _skew(u)
-        return 1 / 2 * SMatrix{3, 3, T}(I) +
-            (θ - sθ) / θ^2 * uₓ +
-            (cθ + 1 / 2 * θ^2 - 1) / θ^2 * uₓ^2
+        # cos(θ) - 1 = -2sin²(θ/2) avoids the cancellation for small θ
+        return SMatrix{3, 3, T}(I) / 2 +
+            (θ - sin(θ)) / θ^2 * uₓ +
+            (θ^2 / 2 - 2 * sin(θ / 2)^2) / θ^2 * uₓ^2
     end
 end
 
@@ -57,9 +69,15 @@ function LieGroups.exp!(
     return h
 end
 
+# for static elements; all other arrays take the exp of the interface, which allocates and calls exp!
 function LieGroups.exp(
         ::SpecialGalileanGroup{ManifoldsBase.TypeParameter{Tuple{3}}},
-        X::ArrayPartition{T}
+        X::ArrayPartition{
+            T, Tuple{
+                ArrayPartition{T, Tuple{SMatrix{3, 3, T, 9}, SVector{3, T}}},
+                ArrayPartition{T, Tuple{SVector{3, T}, SVector{1, T}}},
+            },
+        },
     ) where {T <: Real}
 
     θ⃗ₓ = X.x[1].x[1] # ωΔt
@@ -104,16 +122,22 @@ function LieGroups.log!(
     Q = _Q(θ⃗)
     iQ = inv(Q)
 
-    X.x[1].x[2] .= iQ * Δv # ν aΔt
     X.x[2].x[1] .= iQ * (Δp - P * iQ * Δv * Δt) # ρ vΔt
+    X.x[1].x[2] .= iQ * Δv # ν aΔt
     X.x[2].x[2] .= Δt
     return X
 end
 
+# for static elements; all other arrays take the log of the interface, which allocates and calls log!
 function LieGroups.log(
         ::SpecialGalileanGroup{ManifoldsBase.TypeParameter{Tuple{3}}},
-        g::ArrayPartition
-    )
+        g::ArrayPartition{
+            T, Tuple{
+                ArrayPartition{T, Tuple{SMatrix{3, 3, T, 9}, SVector{3, T}}},
+                ArrayPartition{T, Tuple{SVector{3, T}, SVector{1, T}}},
+            },
+        },
+    ) where {T <: Real}
     ΔR = g.x[1].x[1]
     Δv = g.x[1].x[2]
     Δp = g.x[2].x[1]
@@ -128,7 +152,7 @@ function LieGroups.log(
     iQ = inv(Q)
     return ArrayPartition(
         ArrayPartition(
-            θ⃗ₓ,
+            SMatrix{3, 3, T, 9}(θ⃗ₓ),
             iQ * Δv # ν aΔt
         ),
         ArrayPartition(
@@ -143,11 +167,11 @@ function LieGroups.identity_element(
     ) where {N}
     return ArrayPartition(
         ArrayPartition(
-            SMatrix{3, 3, Float64}(I), # ΔR
-            @SVector(zeros(3)),        # Δv
+            SMatrix{N, N, Float64}(I), # ΔR
+            zeros(SVector{N, Float64}), # Δv
         ),
         ArrayPartition(
-            @SVector(zeros(3)),        # Δp
+            zeros(SVector{N, Float64}), # Δp
             @SVector([0.0]),           # Δt
         ),
     )
@@ -161,7 +185,7 @@ function LieGroups.inv(::SpecialGalileanGroup, g::ArrayPartition)
 
     return ArrayPartition(
         ArrayPartition(
-            ΔR',                      # ΔR
+            copy(ΔR'),                # ΔR
             -ΔR' * Δv,                # Δv
         ),                            #
         ArrayPartition(               #
@@ -192,6 +216,43 @@ function LieGroups.compose(::SpecialGalileanGroup, g::ArrayPartition, h::ArrayPa
             Δt + δt,                   # Δt
         ),
     )
+end
+
+_doc_diff_conjugate_SGal = """
+    diff_conjugate(G::SpecialGalileanGroup, g, h, X)
+    diff_conjugate!(G::SpecialGalileanGroup, Y, g, h, X)
+
+Compute the differential of the conjugation ``c_g(h) = g∘h∘g^{-1}`` on the [`SpecialGalileanGroup`](@ref).
+In the affine matrix representation it is ``gXg^{-1}`` for every ``h``.
+For ``g = ((R, v), (p, t))`` and ``X = ((\\Omega, \\nu), (\\rho, \\iota))`` this reads
+```math
+gXg^{-1} = \\bigl(
+(R\\Omega R^{\\mathrm{T}},\\ R\\nu - R\\Omega R^{\\mathrm{T}}v),\\
+(R\\rho - tR\\nu + \\iota v - R\\Omega R^{\\mathrm{T}}(p - tv),\\ \\iota)
+\\bigr),
+```
+see [Kelly:2025; section 7, equation (24)](@cite).
+
+This can be computed in-place of `Y`.
+"""
+
+"$(_doc_diff_conjugate_SGal)"
+LieGroups.diff_conjugate(::SpecialGalileanGroup, ::Any, ::Any, ::Any)
+
+"$(_doc_diff_conjugate_SGal)"
+function LieGroups.diff_conjugate!(
+        ::SpecialGalileanGroup, Y::ArrayPartition, g::ArrayPartition, h, X::ArrayPartition
+    )
+    R, v, p, t = g.x[1].x[1], g.x[1].x[2], g.x[2].x[1], g.x[2].x[2][1]
+    Ω, ν, ρ, ι = X.x[1].x[1], X.x[1].x[2], X.x[2].x[1], X.x[2].x[2][1]
+    A = R * Ω * R'
+    Rν = R * ν
+    # all inputs are read before the first write, so Y may be X
+    Y.x[2].x[1] .= R * ρ .+ ι .* v .- A * (p .- t .* v) .- t .* Rν
+    Y.x[1].x[2] .= Rν .- A * v
+    Y.x[1].x[1] .= A
+    Y.x[2].x[2] .= ι
+    return Y
 end
 
 _doc_lie_bracket_SGal3 = """
@@ -242,9 +303,10 @@ function LieGroups.lie_bracket!(
     )
     ΩX, νX, ρX, ιX = X.x[1].x[1], X.x[1].x[2], X.x[2].x[1], X.x[2].x[2][1]
     ΩY, νY, ρY, ιY = Y.x[1].x[1], Y.x[1].x[2], Y.x[2].x[1], Y.x[2].x[2][1]
-    Z.x[1].x[1] .= ΩX * ΩY .- ΩY * ΩX
-    Z.x[1].x[2] .= ΩX * νY .- ΩY * νX
+    # ρ, ν, Ω in this order, so that Z may share its memory with X or Y
     Z.x[2].x[1] .= ΩX * ρY .- ΩY * ρX .+ ιY .* νX .- ιX .* νY
+    Z.x[1].x[2] .= ΩX * νY .- ΩY * νX
+    Z.x[1].x[1] .= ΩX * ΩY .- ΩY * ΩX
     Z.x[2].x[2] .= 0
     return Z
 end
@@ -253,18 +315,25 @@ end
 # therefore, get_vector_lie and get_coordinates_lie are implemented explicitly. see hat/vee docstrings for details.
 function LieGroups.get_vector_lie(
         ::typeof(LieAlgebra(SpecialGalileanGroup(3))),
-        c::SVector{10, T},
+        c,
         ::DefaultLieAlgebraOrthogonalBasis,
-        ::Type{<:ArrayPartition{<:Real}}
+        ::Type{
+            ArrayPartition{
+                T, Tuple{
+                    ArrayPartition{T, Tuple{SMatrix{3, 3, T, 9}, SVector{3, T}}},
+                    ArrayPartition{T, Tuple{SVector{3, T}, SVector{1, T}}},
+                },
+            },
+        },
     ) where {T <: Real}
     return ArrayPartition(
         ArrayPartition(
-            _skew(c[SA[7:9...]]), # θ ωΔt
-            c[SA[4:6...]]         # ν aΔt
+            SMatrix{3, 3, T, 9}(_skew(c[SA[7:9...]])), # θ ωΔt
+            SVector{3, T}(c[SA[4:6...]])               # ν aΔt
         ),
         ArrayPartition(
-            c[SA[1:3...]],        # ρ vΔt
-            c[SA[10]],            # Δt
+            SVector{3, T}(c[SA[1:3...]]),              # ρ vΔt
+            SVector{1, T}(c[SA[10]]),                  # Δt
         )
     )
 end
@@ -277,6 +346,19 @@ function LieGroups.get_vector_lie(
     ) where {T <: ArrayPartition{<:Real}}
     X = zero_vector(𝔤, T)
     return LieGroups.get_vector_lie!(𝔤, X, c, B)
+end
+
+# the plain type ArrayPartition selects the nested default representation
+function LieGroups.get_vector_lie(
+        𝔤::LieAlgebra{ℝ, <:LieGroups.LeftSpecialGalileanGroupOperation, <:SpecialGalileanGroup},
+        c,
+        B::DefaultLieAlgebraOrthogonalBasis,
+        ::Type{ArrayPartition},
+    )
+    return LieGroups.get_vector_lie!(𝔤, zero_vector(𝔤), c, B)
+end
+function LieGroups.identity_element(G::SpecialGalileanGroup, ::Type{ArrayPartition})
+    return identity_element(G)
 end
 
 function LieGroups.get_vector_lie!(

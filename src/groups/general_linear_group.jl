@@ -58,3 +58,7 @@ function Base.show(io::IO, G::GeneralLinearGroup{𝔽}) where {𝔽}
     n = ManifoldsBase.get_parameter(G.manifold.size)[1]
     return print(io, "GeneralLinearGroup($n; field=$(𝔽))")
 end
+function Base.show(io::IO, G::GeneralLinearGroup{𝔽, Tuple{Int}}) where {𝔽}
+    n = ManifoldsBase.get_parameter(G.manifold.size)[1]
+    return print(io, "GeneralLinearGroup($n; field=$(𝔽), parameter=:field)")
+end

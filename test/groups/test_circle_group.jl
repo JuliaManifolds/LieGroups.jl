@@ -1,5 +1,5 @@
 using LieGroups, Random, Test
-using ManifoldsBase: ℂ, ℝ
+using ManifoldsBase: ℂ, ℝ, is_flat
 using Manifolds: Circle, Sphere
 using StaticArrays
 
@@ -27,6 +27,7 @@ using StaticArrays
                 inv,
                 inv_left_compose,
                 inv_right_compose,
+                is_flat,
                 is_identity,
                 lie_bracket,
                 log,
@@ -36,7 +37,7 @@ using StaticArrays
                 vee,
             ],
         )
-        expectations = Dict(:repr => "CircleGroup()")
+        expectations = Dict(:repr => "CircleGroup()", :is_flat => true)
         LieGroups.Test.test_lie_group(C1, properties, expectations)
 
         properties[:Name] = "IsBit-representation of Points and Vectors"
@@ -67,6 +68,7 @@ using StaticArrays
                 inv,
                 inv_left_compose,
                 inv_right_compose,
+                is_flat,
                 is_identity,
                 lie_bracket,
                 log,
@@ -75,7 +77,7 @@ using StaticArrays
                 vee,
             ],
         )
-        expectations = Dict(:repr => "CircleGroup(ℝ)")
+        expectations = Dict(:repr => "CircleGroup(ℝ)", :is_flat => true)
         LieGroups.Test.test_lie_group(C2, properties, expectations)
 
         properties[:Name] = "IsBit-representation of Points and Vectors"
@@ -127,6 +129,7 @@ using StaticArrays
                 inv,
                 inv_left_compose,
                 inv_right_compose,
+                is_flat,
                 is_identity,
                 lie_bracket,
                 log,
@@ -135,7 +138,7 @@ using StaticArrays
                 vee,
             ],
         )
-        expectations = Dict(:repr => "CircleGroup(Sphere(1))")
+        expectations = Dict(:repr => "CircleGroup(Sphere(1))", :is_flat => true)
         LieGroups.Test.test_lie_group(C1, properties, expectations)
         @test identity_element(C1) == [1.0, 0.0]
     end
@@ -152,5 +155,12 @@ using StaticArrays
     @testset "issue #94" begin
         M = CircleGroup()
         @test inv(M, [1.0im]) == [-1.0im]
+    end
+
+    @testset "injectivity radius" begin
+        # exp is injective exactly on the open interval (-π, π) of the Lie algebra
+        @test injectivity_radius(CircleGroup()) == π
+        @test injectivity_radius(CircleGroup(ℝ)) == π
+        @test injectivity_radius(CircleGroup(ℝ^2)) == π
     end
 end
