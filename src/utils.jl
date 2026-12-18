@@ -52,10 +52,11 @@ function cos_angles_4d_rotation_matrix(R)
 end
 
 """
-    log_safe!(y, x)
+    log_safe!(Y, A)
 
-Compute the matrix logarithm of `x`. If the eltype of `y` is real, then the imaginary part
-of `x` is ignored, and a `DomainError` is raised if `real(x)` has no real logarithm.
+Compute the principal matrix logarithm of `A` in-place of `Y`. If the eltype of `Y` is real,
+then the imaginary part of `A` is ignored, and a `DomainError` is raised if `real(A)` has a
+real eigenvalue ``λ ≤ 0``, even when a real logarithm exists, as for ``A = -I_2``.
 """
 function log_safe!(Y, A)
     if eltype(Y) <: Real

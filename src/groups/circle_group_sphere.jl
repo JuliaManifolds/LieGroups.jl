@@ -53,6 +53,9 @@ It simplifies for the [`AbelianMultiplicationGroupOperation`](@ref) to ``$(_math
 @doc "$(_doc_diff_right_compose_mult_planar_circ)"
 diff_right_compose!(C::_PlanarCircleGroup, Y, g, h, X) = copyto!(LieAlgebra(C), Y, X)
 
+@doc "$(_doc_diff_right_compose_mult_planar_circ)"
+diff_right_compose(::_PlanarCircleGroup, g, h, X)
+
 _doc_exp_planar_circ = """
     exp(::LieGroup{ℝ, AbelianMultiplicationGroupOperation, Sphere}, X)
     exp!(::LieGroup{ℝ, AbelianMultiplicationGroupOperation, Sphere}, g, X)
@@ -142,6 +145,14 @@ function ManifoldsBase.log(
         C::_PlanarCircleGroup, ::Identity{AbelianMultiplicationGroupOperation}
     )
     return zero_vector(LieAlgebra(C))
+end
+
+# the left translation is the complex multiplication by g in ℝ²
+function pull_back_tangent!(C::_PlanarCircleGroup, Y, g, X; kwargs...)
+    return _compose!(C, Y, inv(C, g), X)
+end
+function push_forward_tangent!(C::_PlanarCircleGroup, Y, g, X; kwargs...)
+    return _compose!(C, Y, g, X)
 end
 
 function Base.show(io::IO, ::_PlanarCircleGroup)

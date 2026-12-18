@@ -15,16 +15,26 @@ function LieAlgebra(G::_ComplexCircleGroup)
     )
 end
 
+_doc_adjoint_complex_circ = """
+    adjoint(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g, X)
+
+Compute the adjoint ``$(_math(:Ad))(g)[X] = X`` for complex numbers `g` and `X`,
+which is the identity since the group operation is abelian.
+"""
+
+@doc "$(_doc_adjoint_complex_circ)"
+Base.adjoint(::_ComplexCircleGroup, g::Number, X::Number) = X
+
 _doc_diff_left_compose_complex_circ = """
     diff_left_compose(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g, h, X)
     diff_left_compose!(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, Y, g, h, X)
 
-Compute the differential of the group operation ``gh`` with respeect to the lefy argument `g`.
+Compute the differential of the group operation ``gh`` with respect to the left argument `g`.
 
 The formula reads
 
 ```math
-   $(_math(:d)) ρ_h(g) = X.
+   $(_math(:d)) ρ_h(g)[X] = X,
 ```
 
 since the group operation is abelian. This can be computed in-place of `Y` if `Y` is mutable.
@@ -35,6 +45,9 @@ function diff_left_compose(::_ComplexCircleGroup, g::Number, h::Any, X::Number)
     return X
 end
 
+@doc "$(_doc_diff_left_compose_complex_circ)"
+diff_left_compose!(::_ComplexCircleGroup, Y, g, h, X)
+
 _doc_diff_right_compose_complex_circ = """
     diff_right_compose(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g, h, X)
     diff_right_compose!(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, Y, g, h, X)
@@ -43,7 +56,7 @@ Compute the differential of the group operation ``g$(_math(:∘))h``, on an [`Ab
 with respect to its second (right) argument `h`.
 
 Another interpretation is to consider a function where we do a fixed multiplication from the left with `g`.
-i..e. the left group multiplication function ``λ_g(h) = g$(_math(:∘))h``.
+i.e. the left group multiplication function ``λ_g(h) = g$(_math(:∘))h``.
 
 It simplifies for the [`AbelianMultiplicationGroupOperation`](@ref) to ``$(_math(:d))λ_g(h)[X] = X``.
 This can be computed in-place of `Y`.
@@ -54,11 +67,14 @@ function diff_right_compose(::_ComplexCircleGroup, g::Number, h::Any, X::Number)
     return X
 end
 
+@doc "$(_doc_diff_right_compose_complex_circ)"
+diff_right_compose!(::_ComplexCircleGroup, Y, g, h, X)
+
 _doc_exp_complex_circ = """
     exp(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, X)
     exp!(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g, X)
 
-Computes the Lie group exponential on the complex [`CircleGroup`](@ref), which coincides with the
+Compute the Lie group exponential on the complex [`CircleGroup`](@ref), which coincides with the
 [ordinary complex exponential](https://en.wikipedia.org/wiki/Exponential_map_(Lie_theory)#Examples).
 
 The Lie algebra is precisely the imaginary axis of the complex plane.
@@ -98,11 +114,18 @@ function get_vector_lie(
         𝔤::LieAlgebra{ℝ, AbelianMultiplicationGroupOperation, <:_ComplexCircleGroup},
         c,
         ::DefaultLieAlgebraOrthogonalBasis{𝔽},
-        T::Type = ComplexF64,
+        T::Type = Array{ComplexF64, 0},
     ) where {𝔽}
     G = base_lie_group(𝔤)
     M = base_manifold(G)
     return get_vector(M, identity_element(G, T), c, DefaultOrthonormalBasis(𝔽))
+end
+function get_vector_lie(
+        ::LieAlgebra{ℝ, AbelianMultiplicationGroupOperation, <:_ComplexCircleGroup},
+        c, ::DefaultLieAlgebraOrthogonalBasis, T::Type{<:Number},
+    )
+    # the basis vector at the identity 1 is the imaginary unit
+    return convert(T, im * c[1])
 end
 function get_vector_lie!(
         𝔤::LieAlgebra{ℝ, AbelianMultiplicationGroupOperation, <:_ComplexCircleGroup},
@@ -124,8 +147,8 @@ function ManifoldsBase.isapprox(::_ComplexCircleGroup, p, X, Y; kwargs...)
 end
 
 _doc_log_complex_circ = """
-    log(::CircleGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g)
-    log!(::CircleGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, X, g)
+    log(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, g)
+    log!(::LieGroup{ℂ, AbelianMultiplicationGroupOperation, Circle{ℂ}}, X, g)
 
 Compute the Lie group logarithm on the complex [`CircleGroup`](@ref), which coincides with the
 ordinary complex logarithm.
@@ -152,6 +175,22 @@ function ManifoldsBase.log!(
         G::_ComplexCircleGroup, X, ::Identity{AbelianMultiplicationGroupOperation}
     )
     return zero_vector!(LieAlgebra(G), X)
+end
+
+# the left translation is the multiplication by g
+function pull_back_tangent(::_ComplexCircleGroup, g::Number, X::Number; kwargs...)
+    return g \ X
+end
+function pull_back_tangent!(::_ComplexCircleGroup, Y, g, X; kwargs...)
+    Y[] = g[] \ X[]
+    return Y
+end
+function push_forward_tangent(::_ComplexCircleGroup, g::Number, X::Number; kwargs...)
+    return g * X
+end
+function push_forward_tangent!(::_ComplexCircleGroup, Y, g, X; kwargs...)
+    Y[] = g[] * X[]
+    return Y
 end
 
 function Base.show(io::IO, ::_ComplexCircleGroup)

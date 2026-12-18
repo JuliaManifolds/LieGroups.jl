@@ -99,7 +99,7 @@ end
         B2 = DefaultLieAlgebraOrthogonalBasis()
         @test get_vector(𝔤, c, B2) == c #on Euclidean this is the same
         @test get_vector(𝔤, c, B2; tangent_vector_type = Vector{Float64}) == c
-        @test get_vector(𝔤, c, B2; tangent_vector_type = Vector{Float64}) == c
+        @test get_vector!(𝔤, zero(c), c, B2) == c
         @test hat(𝔤, c) == c # and hat/vee as well
         # Real fallback test here not 100% accurate
         𝔤2 = LieAlgebra(LieGroup(ManifoldsBase.DefaultManifold(), AdditionGroupOperation()))

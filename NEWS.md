@@ -74,6 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The six method ambiguities of `isapprox` between Manifolds.jl and a Lie group, a `ValidationLieGroup`, and its Lie algebra are resolved.
 * `rand` on the Lie algebra of the complex and the real `CircleGroup` returns a number, also when a number type is requested.
 * `jacobian_conjugate` accepts the keyword `X` like `jacobian_conjugate!`.
+* `jacobian_exp` on a Lie group that does not implement it throws a `MethodError`.
+* `jacobian_exp!(G, J, X)` uses the default basis `DefaultLieAlgebraOrthogonalBasis()`.
+* `sym_rem` and `exp` on the real `CircleGroup` return a representative in `[-π, π)` for every angle, keep the precision of `BigFloat`, and accept `π`.
+* `conjugate` and `conjugate!` on the `CircleGroup` and for the `AbelianMultiplicationGroupOperation` return `h`, since ``c_g(h) = h`` on an Abelian group.
+* `exp(G, Identity(G), X)` and `exp!(G, h, Identity(G), X)` on the real `CircleGroup` return the Lie group exponential of `X`.
+* `push_forward_tangent` and `pull_back_tangent` work on the three representations of the `CircleGroup`.
+* `adjoint` on the complex and the real `CircleGroup`, `diff_right_compose` on the real `CircleGroup`, and `adjoint`, `diff_conjugate`, `diff_left_compose`, `diff_right_compose`, `inv_left_compose`, `inv_right_compose`, and `lie_bracket` on `UnitaryGroup(1, ℍ)` return a number for numbers; `hat` and `get_vector` on the Lie algebra of the complex and the real `CircleGroup` return a number when a number type is requested.
+* `hat` and `get_vector` on the Lie algebra of the real `CircleGroup` return a zero-dimensional static array for a static array type.
+* `inv` and `inv!` of an array point on the real `CircleGroup` return a representative in `[-π, π)`.
 
 ## [0.1.12] 2026-08-24
 

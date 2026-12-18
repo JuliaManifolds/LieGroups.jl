@@ -120,7 +120,7 @@ The (classical) differential ``$(_math(:D))ι_{$(_math(:G))}(g): T_g$(_math(:G))
   $(_math(:D))ι_{$(_math(:G))}(g)[W] = -g^{-1}Wg^{-1} = -Xg^{-1} = -g^{-1}(gXg^{-1}) = -g^{-1}$(_math(:Ad))(g)[X] = V ∈ T_{g^{-1}}$(_math(:G)),
 ```
 
-see e.g. [Giles:2008](@cite). To bring this back to the Lie algebra, we Write ``V = g^{-1}Y ∈ T_{g^{-1}}$(_math(:G))``
+see e.g. [Giles:2008](@cite). To bring this back to the Lie algebra, we write ``V = g^{-1}Y ∈ T_{g^{-1}}$(_math(:G))``
 for some ``Y ∈ 𝔤`` and obtain
 
 ```math

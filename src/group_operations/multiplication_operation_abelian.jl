@@ -40,11 +40,11 @@ function _compose!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, 
 end
 
 function conjugate(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, h) where {𝔽}
-    return g
+    return h
 end
 
-function conjugate!(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, g, h) where {𝔽}
-    return copyto!(k, g)
+function conjugate!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, k, g, h) where {𝔽}
+    return copyto!(G, k, h)
 end
 
 _doc_diff_conjugate_abelmul = """
@@ -99,6 +99,9 @@ $(_math(:d))ι_{$(_math(:G))}(g)[X] = -gXg^{-1} = -X.
 
 This can be computed in-place of `Y` if `Y` is `mutable`.
 """
+
+@doc "$(_doc_diff_inv_abelmult)"
+diff_inv(::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, g, X) where {𝔽}
 
 @doc "$(_doc_diff_inv_abelmult)"
 function diff_inv!(G::LieGroup{𝔽, <:AbelianMultiplicationGroupOperation}, Y, g, X) where {𝔽}

@@ -62,7 +62,7 @@ function _heisenberg_b_view(G::HeisenbergGroup, g)
     return view(g, 2:(n + 1), n + 2)
 end
 
-@doc """
+_doc_exp_heisenberg = """
     exp(G::HeisenbergGroup, X)
     exp!(G::HeisenbergGroup, g, X)
 
@@ -98,8 +98,11 @@ where ``I_n`` is the ``n×n`` unit matrix.
 
 This can be computed in-place of the Lie group element `g`.
 """
+
+@doc "$(_doc_exp_heisenberg)"
 ManifoldsBase.exp(G::HeisenbergGroup, X)
 
+@doc "$(_doc_exp_heisenberg)"
 function ManifoldsBase.exp!(G::HeisenbergGroup, h, X)
     # compute out of place when `h` shares memory with `X`
     Base.mightalias(h, X) && return copyto!(h, exp(G, X))
@@ -296,7 +299,7 @@ function ManifoldsBase.log!(
     return log!(G, X, inv(G, g))
 end
 
-@doc """
+_doc_log_heisenberg = """
     log(G::HeisenbergGroup, g)
     log!(G::HeisenbergGroup, X, g)
 
@@ -332,8 +335,11 @@ where ``Z_n`` denotes the ``n×n`` zero matrix.
 
 This can be computed in-place of the Lie algebra vector `X`.
 """
+
+@doc "$(_doc_log_heisenberg)"
 ManifoldsBase.log(G::HeisenbergGroup, g)
 
+@doc "$(_doc_log_heisenberg)"
 function ManifoldsBase.log!(G::HeisenbergGroup, X, g)
     # compute out of place when `X` shares memory with `g`
     Base.mightalias(X, g) && return copyto!(X, log(G, g))

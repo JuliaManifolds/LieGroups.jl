@@ -48,6 +48,7 @@ using ManifoldsBase: ℂ, ParallelTransport, vector_transport_to, vector_transpo
         @test_throws DomainError is_point(
             G, Identity(AdditionGroupOperation()); error = :error
         )
+        @test_throws MethodError jacobian_exp(G, X1)
         # a complex matrix is no point of the real GL(2), as is_point on InvertibleMatrices(2) says
         @test !is_point(G, ComplexF64[1 0; 0 1im])
         @test repr(GeneralLinearGroup(2; parameter = :field)) ==

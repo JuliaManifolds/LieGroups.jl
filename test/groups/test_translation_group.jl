@@ -39,6 +39,8 @@ using ManifoldsBase: is_flat
         :lie_bracket => zero(X1),
     )
     LieGroups.Test.test_lie_group(G, properties, expectations)
+    # the in-place variant with the default basis; the group is Abelian, so the Jacobian is the identity
+    @test jacobian_exp!(G, zeros(3, 3), X3) == [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
     @test identity_element(G, Vector{Float32}) isa Vector{Float32}
 
     properties2 = Dict(

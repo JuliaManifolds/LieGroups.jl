@@ -16,7 +16,9 @@ Compute symmetric remainder of `x` with respect to the interall 2*`T`, i.e.
 """
 @doc "$(_doc_sym_rem)"
 function sym_rem(x::N, T = π) where {N <: Number}
-    return (x ≈ T ? convert(N, -T) : rem(x, convert(N, 2 * T), RoundNearest))
+    t = convert(float(N), T)
+    y = rem(x, 2 * t, RoundNearest)
+    return y ≈ t ? -t : y
 end
 function sym_rem(v, T = π)
     return map(x -> sym_rem(x, T), v)
@@ -36,6 +38,16 @@ function _compose!(G::_RealCircleGroup, x, p, q)
     return copyto!(x, compose(G, p, q))
 end
 
+_doc_adjoint_real_circle = """
+    adjoint(G::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, g, X)
+
+Compute the adjoint ``$(_math(:Ad))(g)[X] = X`` for real numbers `g` and `X` on the circle group
+represented as [part of the real line](@ref circle-group-real), which is the identity since the group operation is abelian.
+"""
+
+@doc "$(_doc_adjoint_real_circle)"
+Base.adjoint(::_RealCircleGroup, g::Number, X::Number) = X
+
 _doc_conjugate_circle_group = """
     conjugate(CircleGroup, g, h)
     conjugate!(CircleGroup, k, g, h)
@@ -48,10 +60,10 @@ This can be computed in-place of `k` if `k` is `mutable`.
 """
 
 @doc "$(_doc_conjugate_circle_group)"
-conjugate(::_RealCircleGroup, g, h) = g
+conjugate(::_RealCircleGroup, g, h) = h
 
 @doc "$(_doc_conjugate_circle_group)"
-conjugate!(::_RealCircleGroup, k, g, ::Any) = copyto!(k, g)
+conjugate!(G::_RealCircleGroup, k, ::Any, h) = copyto!(G, k, h)
 
 _doc_diff_conjugate_real_circle = """
     diff_conjugate(G::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, g, h, X)
@@ -65,6 +77,9 @@ This can be computed in-place of `Y` if `Y` is `mutable`.
 
 @doc "$(_doc_diff_conjugate_real_circle)"
 diff_conjugate(::_RealCircleGroup, g, h, X::Number) = X
+
+@doc "$(_doc_diff_conjugate_real_circle)"
+diff_conjugate!(::_RealCircleGroup, Y, g, h, X)
 
 _doc_diff_inv_real_circle = """
     diff_inv(G::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, g, X)
@@ -87,6 +102,8 @@ diff_inv(::_RealCircleGroup, g, X) = -X
 function diff_inv!(G::_RealCircleGroup, Y, g, X)
     return copyto!(LieAlgebra(G), Y, -X)
 end
+
+diff_right_compose(::_RealCircleGroup, g::Number, h::Any, X::Number) = X
 
 _doc_exp_real_circ = """
     exp(::LieGroup{ℝ, AdditionGroupOperation, Circle{ℝ}}, X)
@@ -112,6 +129,10 @@ end
 
 function ManifoldsBase.exp(::_RealCircleGroup, g::Number, X::Number)
     return sym_rem(g + X)
+end
+
+function ManifoldsBase.exp(G::_RealCircleGroup, ::Identity{AdditionGroupOperation}, X)
+    return exp(G, X)
 end
 
 function ManifoldsBase.exp(G::_RealCircleGroup, g, X)
@@ -154,17 +175,25 @@ function get_vector_lie(
         ::DefaultLieAlgebraOrthogonalBasis{ℝ},
         ::Type{<:SArray},
     )
-    return SVector{1}(c[])
+    # the Lie algebra is the real line, so its static form is a zero-dimensional array
+    return SArray{Tuple{}}((c[],))
 end
 function get_vector_lie(
         𝔤::LieAlgebra{ℝ, AdditionGroupOperation, <:_RealCircleGroup},
         c,
         ::DefaultLieAlgebraOrthogonalBasis{ℝ},
-        T::Type = Float64,
+        T::Type = Array{Float64, 0},
     )
     G = base_lie_group(𝔤)
     M = base_manifold(G)
     return get_vector(M, identity_element(G, T), c, DefaultOrthonormalBasis(ℝ))
+end
+function get_vector_lie(
+        ::LieAlgebra{ℝ, AdditionGroupOperation, <:_RealCircleGroup},
+        c, ::DefaultLieAlgebraOrthogonalBasis{ℝ}, T::Type{<:Number},
+    )
+    # the Lie algebra is the real line and the basis vector is 1
+    return convert(T, c[1])
 end
 function get_vector_lie!(
         𝔤::LieAlgebra{ℝ, AdditionGroupOperation, <:_RealCircleGroup},
@@ -180,6 +209,10 @@ end
 identity_element(::_RealCircleGroup) = 0.0
 
 Base.inv(::_RealCircleGroup, p::Number) = sym_rem(-p)
+
+function _inv!(::_RealCircleGroup, h, g)
+    return copyto!(h, sym_rem(-g))
+end
 
 function inv_left_compose(::_RealCircleGroup, g::Number, h::Number)
     return sym_rem(-g + h)
@@ -242,6 +275,10 @@ end
 function ManifoldsBase.log!(G::_RealCircleGroup, X, ::Identity{AdditionGroupOperation})
     return zero_vector!(LieAlgebra(G), X)
 end
+
+# the left translation adds g, which leaves tangent vectors unchanged
+pull_back_tangent(::_RealCircleGroup, g::Number, X::Number; kwargs...) = X
+push_forward_tangent(::_RealCircleGroup, g::Number, X::Number; kwargs...) = X
 
 function Base.show(io::IO, ::_RealCircleGroup)
     return print(io, "CircleGroup(ℝ)")

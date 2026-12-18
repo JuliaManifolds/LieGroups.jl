@@ -20,7 +20,7 @@ a [`LieGroup`](@ref).
 
     BaseManifoldInverseRetraction(irm::AbstractInverseRetractionMethod)
 
-Generate the inverse retraction with inverse retraction `rm` to use on the base manifold.
+Generate the inverse retraction with inverse retraction `irm` to use on the base manifold.
 """
 struct BaseManifoldInverseRetraction{IRM <: AbstractInverseRetractionMethod} <:
     AbstractInverseRetractionMethod
@@ -50,11 +50,11 @@ Specify an orthogonal basis for a Lie algebra.
 This is used as the default within [`hat`](@ref) and [`vee`](@ref).
 
 If not specifically overwritten/implemented for a Lie group, the [`DefaultOrthogonalBasis`](@extref `ManifoldsBase.DefaultOrthogonalBasis`)
-at the [`identity_element`](@ref) on the [`base_manifold](@ref base_manifold(::AbstractLieGroup)) acts as a fallback.
+at the [`identity_element`](@ref) on the [`base_manifold`](@ref base_manifold(::AbstractLieGroup)) acts as a fallback.
 
 !!! note
     In order to implement the corresponding [`get_coordinates`](@ref) and [`get_vector`](@ref) functions,
-    define `get_coordinates_lie(::AbstractLieAlgebra, X, B)` and `get_vector_lie(::AbstractLieAlgebra, X, B)`, resp.
+    define `get_coordinates_lie!(::LieAlgebra, c, X, B)` and `get_vector_lie!(::LieAlgebra, X, c, B)`, resp.
 """
 struct DefaultLieAlgebraOrthogonalBasis{𝔽} <:
     ManifoldsBase.AbstractOrthogonalBasis{𝔽, ManifoldsBase.TangentSpaceType} end
@@ -115,7 +115,7 @@ See also [`identity_element`](@ref) on how to obtain the corresponding [`Abstrac
 
     Identity(::AbstractLieGroup{𝔽,O}) where {𝔽,O<:AbstractGroupOperation}
     Identity(o::AbstractGroupOperation)
-    Identity(::Type{AbstractGroupOperation})
+    Identity(::Type{O}) where {O<:AbstractGroupOperation}
 
 create the identity of the corresponding subtype `O<:`[`AbstractGroupOperation`](@ref)
 """
@@ -126,10 +126,10 @@ Identity(::O) where {O <: AbstractGroupOperation} = Identity(O)
 Identity(::Type{O}) where {O <: AbstractGroupOperation} = Identity{O}()
 
 """
-    AbstractLieGroupPoint <: ManifoldsBase.AbstractManifoldPoint end
+    AbstractLieGroupPoint <: ManifoldsBase.AbstractManifoldPoint
 
 An abstract type for a point on an [`AbstractLieGroup`](@ref).
-While an points and tangent vectors are usually kept untyped for flexibility,
+While points and tangent vectors are usually kept untyped for flexibility,
 it might be necessary to distinguish different types of points, for example
 
 * for complicated representations that require a struct
@@ -145,14 +145,14 @@ abstract type AbstractLieGroupPoint <: ManifoldsBase.AbstractManifoldPoint end
 
 An abstract type for a tangent vector represented in a [`LieAlgebra`](@ref).
 
-While an tangent vectors are usually kept untyped for flexibility,
-it might be necessary to distinguish different types of points, for example
+While tangent vectors are usually kept untyped for flexibility,
+it might be necessary to distinguish different types of tangent vectors, for example
 
 * for complicated representations that require a struct
-@ semantic verification
+* semantic verification
 * when there exist different representations
 
-By sub-typing the [`AbstractManifoldPoint`](@extref `ManifoldsBase.AbstractManifoldPoint`),
+By sub-typing the [`AbstractTangentVector`](@extref `ManifoldsBase.AbstractTangentVector`),
 this follows the same idea as in $(_link(:ManifoldsBase)).
 """
 abstract type AbstractLieAlgebraTangentVector <: ManifoldsBase.AbstractTangentVector end
@@ -219,13 +219,13 @@ _doc_compose = """
     compose!(G::AbstractLieGroup, k, g, h)
 
 Perform the group operation ``g $(_math(:∘)) h`` for two ``g, h ∈ $(_math(:G))``
-on the [`AbstractLieGroup`](@ref) `G`. This can also be done in-place of `h`.
+on the [`AbstractLieGroup`](@ref) `G`. This can also be done in-place of `k`.
 
 !!! info
     This function also handles the case where `g` or/and `h` are the [`Identity`](@ref)`(G)`.
-    Since this would lead to ambiguities when implementing a new group operations,
+    Since this would lead to ambiguities when implementing a new group operation,
     this function calls `_compose` and `_compose!`, respectively, which is meant for the actual computation of
-    group operations on (non-[`Identity`](@ref)` but maybe its numerical representation) elements.
+    group operations on (non-[`Identity`](@ref) but maybe its numerical representation) elements.
 """
 @doc "$(_doc_compose)"
 compose(G::AbstractLieGroup, g, h) = _compose(G, g, h)
@@ -334,7 +334,7 @@ Compute the differential of the [`conjugate`](@ref) ``c_g(h) = g$(_math(:∘))h$
 on the [`AbstractLieGroup`](@ref) `G`. The operation can be performed in-place of `Y`.
 
 ```math
-  $(_math(:d))(c_g(h))[X], $(_tex(:qquad)) X ∈ $(_math(:𝔤)).
+  $(_math(:d))c_g(h)[X], $(_tex(:qquad)) X ∈ $(_math(:𝔤)).
 ```
 """
 @doc "$(_doc_diff_conjugate)"
@@ -363,7 +363,7 @@ The (classical) differential ``$(_math(:D))ι_{$(_math(:G))}(g): T_g$(_math(:G))
   $(_math(:D))ι_{$(_math(:G))}(g)[W] = -g^{-1}Wg^{-1} = -Xg^{-1} = -g^{-1}(gXg^{-1}) = -g^{-1}$(_math(:Ad))(g)[X] = V ∈ T_{g^{-1}}$(_math(:G)),
 ```
 
-see e.g. [Giles:2008](@cite). To bring this back to the Lie algebra, we Write ``V = g^{-1}Y ∈ T_{g^{-1}}$(_math(:G))``
+see e.g. [Giles:2008](@cite). To bring this back to the Lie algebra, we write ``V = g^{-1}Y ∈ T_{g^{-1}}$(_math(:G))``
 for some ``Y ∈ 𝔤`` and obtain
 
 ```math
@@ -391,7 +391,7 @@ Compute the differential of the group operation ``g$(_math(:∘))h``, on an [`Ab
 with respect to its first (left) argument `g`.
 
 Another interpretation is to consider a function where we do a fixed multiplication from the right with `h`.
-i..e. the right group multiplication function ``ρ_h(g) = g$(_math(:∘))h`` (where the _right_ refers to the fixed argument ``h``).
+i.e. the right group multiplication function ``ρ_h(g) = g$(_math(:∘))h`` (where the _right_ refers to the fixed argument ``h``).
 
 In this notation, this function computes the differential ``$(_math(:d))ρ_h: 𝔤 → 𝔤``.
 
@@ -437,9 +437,9 @@ Compute the differential of the group operation ``g$(_math(:∘))h``, on an [`Ab
 with respect to its second (right) argument `h`.
 
 Another interpretation is to consider a function where we do a fixed multiplication from the left with `g`.
-i..e. the left group multiplication function ``λ_g(h) = g$(_math(:∘))h`` (where the _left_ refers to the fixed argument ``g``.).
+i.e. the left group multiplication function ``λ_g(h) = g$(_math(:∘))h`` (where the _left_ refers to the fixed argument ``g``).
 
-In this notation, this function ``$(_math(:d))λ_g: 𝔤 → 𝔤``.
+In this notation, this function computes the differential ``$(_math(:d))λ_g: 𝔤 → 𝔤``.
 
 For example on matrix Lie groups this means that for ``X ∈ 𝔤`` we can start with ``W = hX ∈ T_h$(_math(:G))``
 and compute the (classical) differential ``$(_math(:D))λ_g(h): T_h$(_math(:G)) → T_{g$(_math(:∘))h}$(_math(:G))``.
@@ -484,10 +484,10 @@ It is given by
 $(_tex(:exp))_g X = g$(_math(:∘))$(_tex(:exp))_{$(_math(:G))}(X)
 ```
 
-where `X` can be scaled by `t`, the computation can be performed in-place of `h`,
-and ``$(_tex(:exp))_{$(_math(:G))}`` denotes the  [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Identity, :Any)).
+where the computation can be performed in-place of `h`,
+and ``$(_tex(:exp))_{$(_math(:G))}`` denotes the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Any)).
 
-If `g` is the [`Identity`](@ref) the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Identity, :Any)) ``$(_tex(:exp))_{$(_math(:G))}`` is computed directly.
+If `g` is the [`Identity`](@ref) the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Any)) ``$(_tex(:exp))_{$(_math(:G))}`` is computed directly.
 Implementing the Lie group exponential function introduces a default implementation with the formula above.
 
 !!! note
@@ -537,8 +537,8 @@ The computation can be performed in-place of `g`.
 
     * the [(Riemannian) exponential map](@extref `Base.exp-Tuple{AbstractManifold, Any, Any}`) `exp(M, p, X)` from $(_link(:ManifoldsBase)).
       This can be accessed here using `exp(base_manifold(G), p, X)`
-    * the exponential map for a (left/right/bi-invariant) Cartan-Schouten (pseudo-)metric `exp(G, g, X)`, which we use as a default within this package
-    * the (matrix/Lie group) exponential function `exp(G, g)` which agrees with the previous one for `g` being the identity there.
+    * the exponential map for a (left/right/bi-invariant) Cartan-Schouten connection `exp(G, g, X)`, which we use as a default within this package
+    * the (matrix/Lie group) exponential function `exp(G, X)` which agrees with the previous one for `g` being the identity there.
 """
 
 @doc "$(_doc_exponential)"
@@ -623,9 +623,9 @@ This can be done in-place of `h`, without side effects, that is you can do `inv!
 
 !!! info
     This function also handles the case where `g` is the [`Identity`](@ref)`(G)`.
-    Since this would lead to ambiguities when implementing a new group operations,
+    Since this would lead to ambiguities when implementing a new group operation,
     this function calls `_inv` and `_inv!`, respectively, which is meant for the actual computation of
-    group operations on (non-[`Identity`](@ref)` but maybe its numerical representation) elements.
+    group operations on (non-[`Identity`](@ref) but maybe its numerical representation) elements.
 """
 
 @doc "$_doc_inv"
@@ -921,7 +921,7 @@ _doc_jac_exp = """
     jacobian_exp(G::AbstractLieGroup, X, b)
     jacobian_exp!(G::AbstractLieGroup, J, X, b)
 
-Compute the Jacobian of the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Identity, :Any))
+Compute the Jacobian of the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Any))
 ``$(_tex(:exp))_{$(_math(:G))}: $(_math(:𝔤)) → $(_math(:G))`` at ``X ∈ $(_math(:𝔤))``,
 represented in an [`AbstractBasis`](@extref `ManifoldsBase.AbstractBasis`) ``b`` of the [`LieAlgebra`](@ref) ``$(_math(:𝔤))``.
 
@@ -968,6 +968,13 @@ jacobian_exp!(
     G::AbstractLieGroup, J, X,
     B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis()
 )
+function jacobian_exp!(G::AbstractLieGroup, J, X)
+    return jacobian_exp!(G, J, X, DefaultLieAlgebraOrthogonalBasis())
+end
+#TODO only needed while the deprecated method below exists, remove with it in v0.2.0
+function jacobian_exp!(G::AbstractLieGroup, J, X, B::AbstractBasis)
+    return throw(MethodError(jacobian_exp!, (G, J, X, B)))
+end
 
 #TODO deprecated in v0.1.12, remove in v0.2.0
 @deprecate jacobian_exp!(
@@ -987,15 +994,15 @@ It is given by
 $(_tex(:log))_g h = $(_tex(:log))_{$(_math(:G))}(g^{-1}$(_math(:∘))h)
 ```
 
-where ``$(_tex(:log))_{$(_math(:G))}`` denotes the [Lie group logarithmic function](@ref log(::AbstractLieGroup, :Any))
+where ``$(_tex(:log))_{$(_math(:G))}`` denotes the [Lie group logarithmic function](@ref log(::AbstractLieGroup, ::Any)).
 The computation can be performed in-place of `X`.
 
 
 !!! info "Naming convention"
     There are at least two different objects usually called “logarithm” that need to be distinguished
-    * the [(Riemannian) logarithmic map](@extref `Base.log-Tuple{AbstractManifold, Any, Any}`) `log(M, p, X)` from $(_link(:ManifoldsBase))
-    * the exponential map for a (left/right/bi-invariant) Cartan-Schouten (pseudo-)metric `exp(G, g, X)`, which we use as a default within this package
-    * the (matrix/Lie group) exponential function `exp(G, g)` which agrees with the previous one for `g` being the identity there.
+    * the [(Riemannian) logarithmic map](@extref `Base.log-Tuple{AbstractManifold, Any, Any}`) `log(M, p, q)` from $(_link(:ManifoldsBase))
+    * the logarithmic map for a (left/right/bi-invariant) Cartan-Schouten connection `log(G, g, h)`, which we use as a default within this package
+    * the (matrix/Lie group) logarithmic function `log(G, h)` which agrees with the previous one for `g` being the identity there.
 """
 
 @doc "$(_doc_log)"
@@ -1017,7 +1024,7 @@ _doc_log_id = """
     log!(G::AbstractLieGroup, X::T, g)
 
 Compute the (Lie group) logarithmic function ``$(_tex(:log))_{$(_math(:G))}: $(_math(:G)) → $(_math(:𝔤))``,
-which is the inverse of the [Lie group exponential function](@ref exp(::AbstractLieGroup, :Any)).
+which is the inverse of the [Lie group exponential function](@ref exp(::AbstractLieGroup, ::Any)).
 For the allocating variant, you can specify the type `T`, when the point argument is the identity and hence does not provide the representation used.
 The computation can be performed in-place of `X::T`, which then determines the type.
 
@@ -1025,7 +1032,7 @@ The computation can be performed in-place of `X::T`, which then determines the t
     There are at least two different objects usually called “logarithm” that need to be distinguished
 
     * the [(Riemannian) logarithm](@extref `Base.log-Tuple{AbstractManifold, Any, Any}`) map `log(M, p, q)` from $(_link(:ManifoldsBase)). This can be accessed here using `log(base_manifold(G), p, q)`.
-    * the logarithmic map for a (left/right/bi-invariant) Cartan-Schouten (pseudo-)metric `log(G, g, h)`, which we use as a default within this package
+    * the logarithmic map for a (left/right/bi-invariant) Cartan-Schouten connection `log(G, g, h)`, which we use as a default within this package
     * the (matrix/Lie group) logarithm function `log(G, h)` which agrees with the previous one for `g` being the identity there.
 """
 
@@ -1095,14 +1102,15 @@ By default both these types are assumed to be identical.
 point_type(::AbstractLieGroup, tangent_vector_type::Type) = tangent_vector_type
 
 _doc_pull_back_t = """
-    pull_back_tangent(G::AnstractLieGroup, g, X; kwargs...)
-    pull_back_tangent!(G::AbstractLiegroup, Y, g, X; kwargs...)
+    pull_back_tangent(G::AbstractLieGroup, g, X; kwargs...)
+    pull_back_tangent!(G::AbstractLieGroup, Y, g, X; kwargs...)
 
 Given a tangent vector `X` on the tangent space at `g` interpreted as the one on the manifold,
 this function pulls it back to the [`LieAlgebra`](@ref).
 
-By default this function falls back to calling [`diff_left_compose`](@ref), but compared to
-that function, this function also takes care about the change of representation.
+There is no generic default; the function has to be implemented for the Lie group at hand.
+On a group with a multiplication operation it computes ``g^{-1}X``,
+and on a group with an addition operation it returns ``X``.
 
 For example if a default representation for tangent vectors on a manifold is also the Lie algebra,
 then this function simplifies to the identity. This is for example the case for the
@@ -1124,14 +1132,15 @@ function pull_back_tangent! end
 pull_back_tangent!(G::AbstractLieGroup, Y, g, X; e = identity_element(G, typeof(g)))
 
 _doc_push_fwd_t = """
-    push_forward_tangent(G::AnstractLieGroup, g, X)
-    push_forward_tangent!(G::AbstractLiegroup, Y, g, X)
+    push_forward_tangent(G::AbstractLieGroup, g, X; kwargs...)
+    push_forward_tangent!(G::AbstractLieGroup, Y, g, X; kwargs...)
 
 Given a Lie algebra vector `X` on the [`LieAlgebra`](@ref), this function pushes
 the vector forward to the tangent space at `g` interpreted as the one on the manifold.
 
-By default this function falls back to calling [`diff_left_compose`](@ref), but compared to
-that function, this function also takes care about the change of representation.
+There is no generic default; the function has to be implemented for the Lie group at hand.
+On a group with a multiplication operation it computes ``gX``,
+and on a group with an addition operation it returns ``X``.
 
 For example if a default representation for tangent vectors on a manifold is also the Lie algebra,
 then this function simplifies to the identity. This is for example the case for the
