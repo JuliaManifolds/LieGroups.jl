@@ -5,10 +5,10 @@ A type for the [`AbstractLeftGroupActionType`](@ref) when acting on the group it
 from the left, that is
 
 ```math
-σ_h(g) = σ(h,g) = h$(_math(:∘))g
+σ_g(h) = σ(g,h) = g$(_math(:∘))h
 ```
 
-for its inverse ``(σ_h)^{-1}`` see [`InverseLeftGroupOperationAction`](@ref).
+for its inverse ``(σ_g)^{-1}`` see [`InverseLeftGroupOperationAction`](@ref).
 """
 struct LeftGroupOperationAction <: AbstractLeftGroupActionType end
 
@@ -19,29 +19,28 @@ A type for the [`AbstractRightGroupActionType`](@ref) when acting on the group i
 from the right.
 
 ```math
-σ_h(g) = σ(h,g) = g$(_math(:∘))h
+τ_g(h) = τ(h,g) = h$(_math(:∘))g
 ```
 
-for its inverse ``(σ_h)^{-1}`` see [`InverseRightGroupOperationAction`](@ref).
+for its inverse ``(τ_g)^{-1}`` see [`InverseRightGroupOperationAction`](@ref).
 """
 struct RightGroupOperationAction <: AbstractRightGroupActionType end
 
 """
     InverseLeftGroupOperationAction <: AbstractRightGroupActionType
 
-A type for the [`AbstractLeftGroupActionType`](@ref) when acting on the group itself
-given by the inverse of a [`LeftGroupOperationAction`](@ref) ``σ_h`` as
+A type for the [`AbstractRightGroupActionType`](@ref) when acting on the group itself
+given by the inverse of a [`LeftGroupOperationAction`](@ref) ``σ_g`` as
 
 ```math
-τ_h(g) $(_tex(:def)) σ_h^{-1}(g) = σ(h^{-1},g) = h^{-1}$(_math(:∘))g
+τ_g(h) $(_tex(:def)) σ_g^{-1}(h) = σ(g^{-1},h) = g^{-1}$(_math(:∘))h
 ```
 
-Note that while in naming it is the inverse of the left action, it's
-properties yield that is is an [`AbstractRightGroupActionType`](@ref), since
+The inverse of a left action is an [`AbstractRightGroupActionType`](@ref), since
 
 $(_note(:LeftInverseActionIsRight))
 
-for its inverse ``(σ_h)^{-1}`` see [`InverseLeftGroupOperationAction`](@ref).
+for its inverse ``(τ_g)^{-1}`` see [`LeftGroupOperationAction`](@ref).
 
 !!! note
     Some literature also calls this by itself _the_ right group operation action.
@@ -52,25 +51,24 @@ struct InverseLeftGroupOperationAction <: AbstractRightGroupActionType end
     InverseRightGroupOperationAction <: AbstractLeftGroupActionType
 
 A type for the [`AbstractLeftGroupActionType`](@ref) when acting on the group itself
-given by the inverse of a [`RightGroupOperationAction`](@ref) ``σ_h`` as
+given by the inverse of a [`RightGroupOperationAction`](@ref) ``τ_g`` as
 
 ```math
-τ_h(g) $(_tex(:def)) σ_h^{-1}(g) = σ(h^{-1},g) = g$(_math(:∘))h^{-1}
+σ_g(h) $(_tex(:def)) τ_g^{-1}(h) = τ(h,g^{-1}) = h$(_math(:∘))g^{-1}
 ```
 
-Note that while in naming it is the inverse of the right action, it's
-properties yield that is is an [`AbstractLeftGroupActionType`](@ref), since
+The inverse of a right action is an [`AbstractLeftGroupActionType`](@ref), since
 
 $(_note(:RightInverseActionIsLeft))
 
-for its inverse ``(σ_h)^{-1}`` see [`InverseLeftGroupOperationAction`](@ref).
+for its inverse ``(σ_g)^{-1}`` see [`RightGroupOperationAction`](@ref).
 """
 struct InverseRightGroupOperationAction <: AbstractLeftGroupActionType end
 
 """
-    GroupOperationAction(group::LieGroup, action=LeftGroupOperationAction(), on=ActionActsOnLeft())
+    GroupOperationAction(group::LieGroup, type::AbstractGroupActionType=LeftGroupOperationAction())
 
-Return a [`GroupAction`](@ref) for an [`AbstractGroupActionType`](@ref) `action`
+Return a [`GroupAction`](@ref) for an [`AbstractGroupActionType`](@ref) `type`
 representing the group operation as an action of the group on itself.
 """
 function GroupOperationAction(G::LieGroup, type::AbstractGroupActionType = LeftGroupOperationAction())
@@ -79,7 +77,7 @@ end
 function Base.show(
         io::IO, GA::GroupAction{A, G, G}
     ) where {A <: AbstractGroupActionType, G <: LieGroup}
-    return print(io, "GroupOperationAction($(GA.group); type=$(GA.type))")
+    return print(io, "GroupOperationAction($(GA.group), $(GA.type))")
 end
 
 function apply!(A::GroupAction{LeftGroupOperationAction}, k, g, h)
@@ -92,35 +90,35 @@ function apply!(A::GroupAction{InverseLeftGroupOperationAction}, k, g, h)
     return inv_left_compose!(A.group, k, g, h) #apply/compose inv(g) from left
 end
 function apply!(A::GroupAction{InverseRightGroupOperationAction}, k, g, h)
-    return inv_right_compose!(A.group, k, g, h) #apply/compose inv(g) from right
+    return inv_right_compose!(A.group, k, h, g) #apply/compose inv(g) from right
 end
 
-function diff_apply!(A::GroupAction{LeftGroupOperationAction}, Y, g, p, X)
-    return diff_right_compose!(A.group, Y, g, p, X)
+function diff_apply!(A::GroupAction{LeftGroupOperationAction}, Y, g, h, X)
+    return diff_right_compose!(A.group, Y, g, h, X)
 end
-function diff_apply!(A::GroupAction{RightGroupOperationAction}, Y, g, p, X)
-    return diff_left_compose!(A.group, Y, p, g, X)
+function diff_apply!(A::GroupAction{RightGroupOperationAction}, Y, g, h, X)
+    return diff_left_compose!(A.group, Y, h, g, X)
 end
-function diff_apply!(A::GroupAction{InverseLeftGroupOperationAction}, Y, g, p, X)
-    return diff_right_compose!(A.group, Y, inv(A.group, g), p, X)
+function diff_apply!(A::GroupAction{InverseLeftGroupOperationAction}, Y, g, h, X)
+    return diff_right_compose!(A.group, Y, inv(A.group, g), h, X)
 end
-function diff_apply!(A::GroupAction{InverseRightGroupOperationAction}, Y, g, p, X)
-    return diff_left_compose!(A.group, Y, p, inv(A.group, g), X)
+function diff_apply!(A::GroupAction{InverseRightGroupOperationAction}, Y, g, h, X)
+    return diff_left_compose!(A.group, Y, h, inv(A.group, g), X)
 end
 
-function diff_group_apply!(A::GroupAction{LeftGroupOperationAction}, Y, g, p, X)
-    return diff_left_compose!(A.group, Y, g, p, X)
+function diff_group_apply!(A::GroupAction{LeftGroupOperationAction}, Y, g, h, X)
+    return diff_left_compose!(A.group, Y, g, h, X)
 end
-function diff_group_apply!(A::GroupAction{RightGroupOperationAction}, Y, g, p, X)
-    return diff_right_compose!(A.group, Y, p, g, X)
+function diff_group_apply!(A::GroupAction{RightGroupOperationAction}, Y, g, h, X)
+    return diff_right_compose!(A.group, Y, h, g, X)
 end
-function diff_group_apply!(A::GroupAction{InverseLeftGroupOperationAction}, Y, g, p, X)
+function diff_group_apply!(A::GroupAction{InverseLeftGroupOperationAction}, Y, g, h, X)
     diff_inv!(A.group, Y, g, X)
-    return diff_left_compose!(A.group, Y, inv(A.group, g), p, Y)
+    return diff_left_compose!(A.group, Y, inv(A.group, g), h, Y)
 end
-function diff_group_apply!(A::GroupAction{InverseRightGroupOperationAction}, Y, g, p, X)
+function diff_group_apply!(A::GroupAction{InverseRightGroupOperationAction}, Y, g, h, X)
     diff_inv!(A.group, Y, g, X)
-    return diff_right_compose!(A.group, Y, p, inv(A.group, g), Y)
+    return diff_right_compose!(A.group, Y, h, inv(A.group, g), Y)
 end
 
 """
@@ -160,7 +158,7 @@ switch(::LeftGroupOperationAction) = RightGroupOperationAction()
     switch(::RightGroupOperationAction)
 
 Return the [`LeftGroupOperationAction`](@ref), that is,
-turns ``τ_g(h) = h$(_math(:∘))g`` into ``τ_g = g$(_math(:∘))h``
+turns ``τ_g(h) = h$(_math(:∘))g`` into ``σ_g(h) = g$(_math(:∘))h``
 """
 switch(::RightGroupOperationAction) = LeftGroupOperationAction()
 
@@ -168,7 +166,7 @@ switch(::RightGroupOperationAction) = LeftGroupOperationAction()
     switch(::InverseLeftGroupOperationAction)
 
 Return the [`InverseRightGroupOperationAction`](@ref), that is,
-turns ``σ_g = g^{-1}$(_math(:∘))h`` into ``τ_g(h) = h$(_math(:∘))g^{-1}``
+turns ``τ_g(h) = g^{-1}$(_math(:∘))h`` into ``σ_g(h) = h$(_math(:∘))g^{-1}``
 """
 switch(::InverseLeftGroupOperationAction) = InverseRightGroupOperationAction()
 
@@ -176,6 +174,6 @@ switch(::InverseLeftGroupOperationAction) = InverseRightGroupOperationAction()
     switch(::InverseRightGroupOperationAction)
 
 Return the [`InverseLeftGroupOperationAction`](@ref), that is,
-turns ``τ_g = h$(_math(:∘))g^{-1}`` into ``σ_g(h) = g^{-1}$(_math(:∘))h``
+turns ``σ_g(h) = h$(_math(:∘))g^{-1}`` into ``τ_g(h) = g^{-1}$(_math(:∘))h``
 """
 switch(::InverseRightGroupOperationAction) = InverseLeftGroupOperationAction()

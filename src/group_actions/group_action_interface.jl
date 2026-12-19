@@ -13,7 +13,7 @@ abstract type AbstractGroupActionType end
     AbstractLeftGroupActionType <: AbstractGroupActionType
 
 A type representing a (smooth) group action ``σ: $(_math(:G)) × $(_math(:M)) → $(_math(:M))``
-of a [`AbstractLieGroup`](@ref) ``$(_math(:G))`` acting (from the left) on an $(_link(:AbstractManifold)) ``$(_math(:M))``.
+of a [`AbstractLieGroup`](@ref) ``$(_math(:G))`` acting (from the left) on an $(_link(:AbstractManifold)) ``$(_math(:M))``
 with the following properties
 
 1. ``σ($(_math(:e)), p) = p`` holds for all ``p ∈ $(_math(:M))``
@@ -48,11 +48,11 @@ abstract type AbstractLeftGroupActionType <: AbstractGroupActionType end
     AbstractRightGroupActionType <: AbstractGroupActionType
 
 A type representing a (smooth) group action ``τ: $(_math(:M)) × $(_math(:G)) → $(_math(:M))``
-of a [`AbstractLieGroup`](@ref) ``$(_math(:G))`` acting (from the right) on an $(_link(:AbstractManifold)) ``$(_math(:M))``.
+of a [`AbstractLieGroup`](@ref) ``$(_math(:G))`` acting (from the right) on an $(_link(:AbstractManifold)) ``$(_math(:M))``
 with the following properties
 
 1. ``τ(p, $(_math(:e))) = p`` holds for all ``p ∈ $(_math(:M))``
-2. ``τ(τ(p, g), h) = τ(τ(p, g), h)`` holds for all ``g,h ∈ $(_math(:G))``, ``p ∈ $(_math(:M))``
+2. ``τ(τ(p, g), h) = τ(p, g$(_math(:∘))h)`` holds for all ``g,h ∈ $(_math(:G))``, ``p ∈ $(_math(:M))``
 
 where ``$(_math(:∘))`` denotes the group operation of the [`AbstractLieGroup`](@ref) ``$(_math(:G))``.
 See also [HilgertNeeb:2012; Remark 9.1.12](@cite).
@@ -67,7 +67,7 @@ we obtain from the second property as
 and see that ``g`` appears on the right.
 
 When writing about general group actions, the symbol ``α`` is often used.
-In that case the order of arguments follows either the one from the left action, but most often we use the index notation.
+We write ``α(g, p) = τ(p, g)`` and usually use the index notation ``α_g(p)``.
 The definition of functions also follows this notation, i.e. we use e.g. `apply(A, g, p)`
 
 One notable example of a right action is the inverse of an action of [`AbstractLeftGroupActionType`](@ref) ``σ``,
@@ -81,7 +81,7 @@ abstract type AbstractRightGroupActionType <: AbstractGroupActionType end
 """
     AbstractActionActsOnType
 
-An abstract type representing what an action acts on,
+An abstract type representing what an action acts on.
 Most notably these are the [`ActionActsOnLeft`](@ref) and [`ActionActsOnRight`](@ref),
 see their documentations for more details.
 
@@ -138,7 +138,7 @@ For its practical use see the [`SemidirectProductGroupOperation`](@ref).
 struct ActionActsOnRight <: AbstractActionActsOnType end
 
 """
-    GroupAction{T<:GroupActionType, L<:LieGroup, M<:AbstractManifold}
+    GroupAction{T<:AbstractGroupActionType, L<:AbstractLieGroup, M<:AbstractManifold}
 
 Specify a group action of [`AbstractGroupActionType`](@ref) `T` of a [`AbstractLieGroup`](@ref) `G`
 acting on an $(_link(:AbstractManifold)) `M`.
@@ -166,7 +166,7 @@ If ``α`` is a [`AbstractLeftGroupActionType`](@ref) we usually denote it by ``�
 If ``α`` is a [`AbstractRightGroupActionType`](@ref) we usually denote it by ``τ`` and the compatibility reads
 
 ```math
-τ_g(τ_h(p)) = τ_{h$(_math(:∘))g}(p)`` holds for all ``g,h ∈ $(_math(:G)) $(_tex(:text, " for all")) p ∈ $(_math(:M))
+τ_g(τ_h(p)) = τ_{h$(_math(:∘))g}(p) $(_tex(:text, " holds for all")) g,h ∈ $(_math(:G)) $(_tex(:text, " and")) p ∈ $(_math(:M))
 ```
 
 _intuitively_ the left/right property of an action specifies on which side the “outer” group actions element ``g``
@@ -184,8 +184,12 @@ See [HilgertNeeb:2012; Section 9.1.3](@cite) for more details.
     GroupAction(
         group::AbstractLieGroup, manifold::ManifoldsBase.AbstractManifold, type::AbstractGroupActionType
     )
-Generate a group action where the type of the action and what it acts on are keyword arguments.
-They default to the most common choice, that the [`ActionActsOnRight`](@ref).
+    GroupAction(
+        type::AbstractGroupActionType, group::AbstractLieGroup, manifold::ManifoldsBase.AbstractManifold
+    )
+
+Generate the group action of the given `type` for the Lie group `group` acting on `manifold`.
+The second form takes the arguments in the order in which the fields are stored.
 """
 struct GroupAction{
         T <: AbstractGroupActionType, L <: AbstractLieGroup, M <: ManifoldsBase.AbstractManifold,
@@ -262,7 +266,7 @@ _doc_diff_apply = """
     diff_apply(A::GroupAction, g, p, X)
     diff_apply!(A::GroupAction, Y, g, p, X)
 
-Compute the differential ``$(_math(:D))_p α_g(p): T_p$(_math(:M)) → T_{σ_g(p)}$(_math(:M))``.
+Compute the differential ``$(_math(:D))_p α_g(p): T_p$(_math(:M)) → T_{α_g(p)}$(_math(:M))``.
 """
 
 function diff_apply end
@@ -275,26 +279,24 @@ end
 
 function diff_apply! end
 @doc "$(_doc_diff_apply)"
-diff_apply!(A::GroupAction, q, g, p)
+diff_apply!(A::GroupAction, Y, g, p, X)
 
 _doc_diff_group_apply = raw"""
     diff_group_apply(A::GroupAction, g, p, X)
     diff_group_apply!(A::GroupAction, Y, g, p, X)
 
+Compute the differential of the group action `A` with respect to the group element ``g``
+in the direction ``X``, keeping the point ``p`` fixed.
 
-Compute the value of differential of action [`GroupAction`](@ref) `A` on vector `X`,
-where element `g` is acting on `p`, with respect to the group element.
-
-Let ``\mathcal G`` be the group acting on manifold ``\mathcal M`` by the action `A`.
-The action is of element ``g ∈ \mathcal G`` on a point ``p ∈ \mathcal M``.
-The differential transforms vector `X` from the tangent space at `a ∈ \mathcal G`,
-``X ∈ T_a \mathcal G`` into a tangent space of the manifold ``\mathcal M``.
-When action on element `p` is written as ``\mathrm{d}τ^p``, with the specified left or right
-convention, the differential transforms vectors
+Let ``\mathcal G`` be the Lie group acting on the manifold ``\mathcal M`` by the
+[`GroupAction`](@ref) `A`. Write ``α_g(p)`` for the action of ``g ∈ \mathcal G``
+on ``p ∈ \mathcal M``. For fixed ``p``, the map ``α^p(g) = α_g(p)`` has differential
 
 ````math
-(\mathrm{d}τ^p) : T_{a} \mathcal G → T_{τ_a p} \mathcal M
+\mathrm{d}α^p(g) : T_g \mathcal G → T_{α_g(p)} \mathcal M.
 ````
+
+The argument ``X ∈ \mathfrak g`` represents the tangent vector at ``g`` by left translation.
 
 # See also
 
@@ -308,18 +310,23 @@ function diff_group_apply(A::GroupAction, g, p, X)
     diff_group_apply!(A, Y, g, p, X)
     return Y
 end
+function diff_group_apply(A::GroupAction, g::Identity, p::Identity, X)
+    Y = allocate_on(A.manifold, TangentSpaceType(), Array{eltype(X)})
+    diff_group_apply!(A, Y, g, p, X)
+    return Y
+end
 function diff_group_apply(A::GroupAction, g::Identity, p, X)
-    Y = allocate_on(A.manifold, TangentSpaceType())
+    Y = allocate_result(base_manifold(A), diff_group_apply, p, X)
     diff_group_apply!(A, Y, g, p, X)
     return Y
 end
 
 function diff_group_apply! end
 @doc "$(_doc_diff_group_apply)"
-diff_group_apply!(A::GroupAction, q, g, p)
+diff_group_apply!(A::GroupAction, Y, g, p, X)
 
 @doc """
-     inv(A::GroupAction{T})
+    inv(A::GroupAction{T})
 
 Return the [`GroupAction`](@ref) representing the inverse of an [`GroupAction`](@ref) of [`AbstractGroupActionType`](@ref) `T`.
 This is usually done by returning the group action with the inverse type of `T`.
@@ -329,7 +336,7 @@ Base.inv(A::GroupAction) = GroupAction(A.group, A.manifold, inv(A.type))
 """
     inv(::AbstractGroupActionType)
 
-return the inverse group operation action, that is, use the type representing the
+Return the inverse group operation action, that is, use the type representing the
 inverse operation.
 """
 Base.inv(::AbstractGroupActionType)
@@ -341,7 +348,7 @@ end
 function switch end
 
 @doc """
-     switch(A::GroupAction{T})
+    switch(A::GroupAction{T})
 
 Return the group operation action representing the similar [`GroupAction`](@ref) of [`AbstractGroupActionType`](@ref) `T`
 but acting from the other side. It switches left to right and vice versa.

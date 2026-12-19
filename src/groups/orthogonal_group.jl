@@ -265,7 +265,7 @@ function get_coordinates_lie!(
     return c
 end
 function get_coordinates_lie!(
-        G::CommonUnitarySubAlgebra{ManifoldsBase.ℝ, <:ManifoldsBase.TypeParameter{Tuple{n}}},
+        G::CommonUnitarySubAlgebra{ManifoldsBase.ℝ, ManifoldsBase.TypeParameter{Tuple{n}}},
         c,
         X,
         ::DefaultLieAlgebraOrthogonalBasis{ℝ},
@@ -379,7 +379,7 @@ function get_vector_lie!(
     return X
 end
 function get_vector_lie!(
-        𝔤::CommonUnitarySubAlgebra{ℝ, <:ManifoldsBase.TypeParameter{Tuple{n}}},
+        𝔤::CommonUnitarySubAlgebra{ℝ, ManifoldsBase.TypeParameter{Tuple{n}}},
         X,
         c,
         ::DefaultLieAlgebraOrthogonalBasis{ℝ},

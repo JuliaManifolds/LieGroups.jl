@@ -14,12 +14,16 @@ using Manifolds: Euclidean
     q = similar(p)
     apply!(A, q, g, p)
     @test q ≈ gp
+    Xp = [1.0, 0.0, 0.0]
+    @test diff_apply(A, g, p, Xp) ≈ g * Xp
+    @test diff_apply!(A, Xp, g, p, Xp) ≈ g[:, 1]
 
     X = [0.0 -3.0 2.0; 3.0 0.0 -1.0; -2.0 1.0 0.0]
     Z = similar(p)
     diff_group_apply!(A, Z, Identity(G), p, X)
     @test Z ≈ X * p
     @test diff_group_apply(A, Identity(G), p, X) ≈ X * p
+    @test diff_group_apply(A, Identity(G), big.(p), X) isa Vector{BigFloat}
     q2 = copy(p)
     apply!(A, q2, Identity(G), q2)
     @test q2 == p

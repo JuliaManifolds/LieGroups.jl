@@ -28,4 +28,11 @@ using LieGroups, Test
         @test base_lie_group(A) == G
         @test base_manifold(A) == G
     end
+
+    G2 = GeneralLinearGroup(2)
+    g = [2.0 1.0; 0.0 1.0]
+    h = [1.0 0.0; 3.0 1.0]
+    A5 = GroupOperationAction(G2, a3)
+    @test apply(A5, g, h) ≈ h * inv(g)
+    @test apply(A5, Identity(G2), h) == h
 end
