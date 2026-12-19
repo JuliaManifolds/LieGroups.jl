@@ -5,41 +5,38 @@ A Lie group to add tests to input parameters and output values of functions defi
 for [`LieGroups`](@ref).
 
 
-Using the `ignore_contexts` keyword allows to specify a single `Symbol` or a vector of `Symbols`
-Of which contexts to ignore.
+Using the `ignore_contexts` keyword allows to specify a single `Symbol` or a vector of `Symbol`s
+of which contexts to ignore.
 
 Current contexts are
 * `:All`: disable all checks
 * `:Point`: checks for points
-* `:Algebra`: checks related to the [`LieAlgebra`](@ref)
+* `:Vector`: checks for elements of the [`LieAlgebra`](@ref)
 * `:Output`: checks for output
 * `:Input`: checks for input variables
 
 # Fields
 
 * `lie_group::L` the [`AbstractLieGroup`](@ref) to be decorated
-* `mode::Symbol`: The mode to be used for error handling, either `:error` or `:warn`
+* `mode::Symbol`: The mode to be used for error handling, one of `:error`, `:warn`, `:info` or `:none`
 * `ignore_contexts::AbstractVector{Symbol}`: store contexts to be ignored of validation.
-* `ignore_functions::Dict{<:Function,<:Union{Symbol,<:AbstractVector{Symbol}}`:
-  store contexts to be ignored with in a function or its mutating variant.
+* `ignore_functions::Dict{<:Function,<:Union{Symbol,<:AbstractVector{Symbol}}}`:
+  store contexts to be ignored within a function or its mutating variant.
 
 where all but the first field are analogous to the setups of the [`ValidationManifold`](@extref `ManifoldsBase.ValidationManifold`).
 We refer to those docs for more examples on their meaning.
 
 # Constructor
-    ValidationLieGroup(L::AbstractLieGroup, check_manifold=true; kwargs...)
+    ValidationLieGroup(L::AbstractLieGroup; kwargs...)
 
 Generate the Validation Lie Group for the given [`AbstractLieGroup`](@ref) `L`.
-If `check_manifold` is set to `true` the inner manifold is additionally wrapped
-in a [`ValidationManifold`](@extref `ManifoldsBase.ValidationManifold`).
-All suitable keywords are passed to the constructor of the validation manifold as well.
 
 # Keyword arguments
 
 * `error::Symbol=:error`: specify how errors in the validation should be reported.
-  this is passed to [`is_point`](@extref `ManifoldsBase.is_point`) and [`is_vector`](@extref `ManifoldsBase.is_vector`) as the `error` keyword argument.
+  This is passed to [`is_point`](@extref `ManifoldsBase.is_point`) and [`is_vector`](@extref `ManifoldsBase.is_vector`) as the `error` keyword argument.
   Available values are `:error`, `:warn`, `:info`, and `:none`. Every other value is treated as `:none`.
-* `ignore_contexts = Vector{Symbol}()` a vector to indicate which validation contexts should not be performed.
+* `ignore_contexts = Vector{Symbol}()` a `Symbol` or a vector of `Symbol`s to indicate which validation contexts should not be performed.
 * `ignore_functions=Dict{Function,Union{Symbol,Vector{Symbol}}}()` a dictionary to disable certain contexts within functions.
   The key here is the non-mutating function variant (if it exists). The contexts are the same as in `ignore_contexts`.
 """
@@ -47,7 +44,7 @@ struct ValidationLieGroup{
         𝔽,
         O <: AbstractGroupOperation,
         M <: ManifoldsBase.AbstractManifold{𝔽},
-        L <: LieGroup{𝔽, O, M},
+        L <: AbstractLieGroup{𝔽, O, M},
         D <: Dict{<:Function, <:Union{Symbol, <:AbstractVector{Symbol}}},
         V <: AbstractVector{Symbol},
     } <: AbstractLieGroup{𝔽, O, M}
@@ -57,26 +54,13 @@ struct ValidationLieGroup{
     ignore_contexts::V
 end
 function ValidationLieGroup(
-        L::LieGroup,
-        check_manifold::Bool = true;
+        L::AbstractLieGroup;
         error::Symbol = :error,
         ignore_functions::D = Dict{Function, Union{Symbol, <:Vector{Symbol}}}(),
-        ignore_contexts::V = Vector{Symbol}(),
-    ) where {
-        D <: Dict{<:Function, <:Union{Symbol, <:AbstractVector{Symbol}}}, V <: AbstractVector{Symbol},
-    }
-    if check_manifold
-        M = ValidationManifold(
-            L.manifold;
-            error = error,
-            ignore_functions = ignore_functions,
-            ignore_contexts = ignore_contexts,
-        )
-        _lie_group = LieGroup(M, L.op)
-    else
-        _lie_group = L
-    end
-    return ValidationLieGroup(L, error, ignore_functions, ignore_contexts)
+        ignore_contexts::Union{Symbol, <:AbstractVector{Symbol}} = Vector{Symbol}(),
+    ) where {D <: Dict{<:Function, <:Union{Symbol, <:AbstractVector{Symbol}}}}
+    contexts = vcat(ignore_contexts) # a single Symbol becomes a vector
+    return ValidationLieGroup(L, error, ignore_functions, contexts)
 end
 
 struct ValidationLieAlgebraTangentVector{T} <: AbstractLieAlgebraTangentVector
@@ -108,7 +92,7 @@ unwrap_validation_type(::Type{<:ValidationMPoint{<:P}}) where {P} = P
     _vLc(M::ValidationLieGroup, ::Nothing, context::NTuple{N,Symbol}) where {N}
 
 Return whether a check should be performed within `f` and the `context`(`s`) provided,
-if the second argument is `:Nothing`, only the context is checked
+if the second argument is `nothing`, only the context is checked.
 
 This function returns false and hence indicates not to check, when
 * (one of the) `context`(`s`) is in the ignore list for `f` within `ignore_functions`
@@ -116,8 +100,8 @@ This function returns false and hence indicates not to check, when
 
 Otherwise the test is active.
 
-!!! Note
-   This function is internal and used very often, so it has a very short name;
+!!! note
+    This function is internal and used very often, so it has a very short name;
     `_vLc` stands for "`ValidationLieGroup` check".
 """
 function _vLc end
@@ -151,10 +135,10 @@ _vLc(a::Symbol, b::Symbol) = !(a === b)
 _vLc(a::Union{<:NTuple{N, Symbol} where {N}, <:AbstractVector{Symbol}}, b::Symbol) = !(b ∈ a)
 
 """
-    _msg(G::ValidationLieGroup, str; error=:None, within::Union{Nothing,<:Function} = nothing,
+    _msg(G::ValidationLieGroup, str; error=G.mode, within::Union{Nothing,<:Function} = nothing,
     context::Union{NTuple{N,Symbol} where N} = NTuple{0,Symbol}())
 
-issue a message `str` according to the mode `mode` (as `@error`, `@warn`, `@info`).
+Issue a message `str` according to `error`: throw it for `:error`, use `@warn` for `:warn` and `@info` for `:info`.
 """
 function _msg(
         G::ValidationLieGroup,
@@ -283,6 +267,13 @@ function diff_conjugate!(G::ValidationLieGroup, Y, g, h, X; kwargs...)
     return Y
 end
 
+function diff_inv(G::ValidationLieGroup, g, X; kwargs...)
+    is_point(G, g; within = diff_inv, context = (:Input,), kwargs...)
+    is_point(LieAlgebra(G), X; within = diff_inv, context = (:Input,), kwargs...)
+    Y = diff_inv(G.lie_group, unwrap_validation(g), unwrap_validation(X))
+    is_point(LieAlgebra(G), Y; within = diff_inv, context = (:Output,), kwargs...)
+    return ValidationLieAlgebraTangentVector(Y)
+end
 function diff_inv!(G::ValidationLieGroup, Y, g, X; kwargs...)
     is_point(G, g; within = diff_inv, context = (:Input,), kwargs...)
     is_point(LieAlgebra(G), X; within = diff_inv, context = (:Input,), kwargs...)
@@ -501,7 +492,7 @@ end
 function Base.inv(
         G::LieGroups.ValidationLieGroup{𝔽, O}, e::Identity{O}; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
-    is_identity(G.lie_group, e; kwargs...)
+    is_identity(G, e; within = inv, context = (:Input,), kwargs...)
     return inv(G.lie_group, e)
 end
 function Manifolds.inv!(G::ValidationLieGroup, h, g; kwargs...)
@@ -513,7 +504,7 @@ end
 function Manifolds.inv!(
         G::ValidationLieGroup{𝔽, O}, h, e::Identity{O}; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
-    is_identity(G.lie_group, e; kwargs...)
+    is_identity(G, e; within = inv, context = (:Input,), kwargs...)
     inv!(G.lie_group, unwrap_validation(h), e)
     is_point(G, h; within = inv, context = (:Output,), kwargs...)
     return h
@@ -555,7 +546,18 @@ end
 
 ManifoldsBase.is_flat(G::ValidationLieGroup) = is_flat(G.lie_group)
 
-is_identity(G::ValidationLieGroup, g) = is_identity(G.lie_group, unwrap_validation(g))
+function is_identity(
+        G::ValidationLieGroup, g;
+        error::Symbol = G.mode,
+        within::Union{Nothing, Function} = nothing,
+        context::NTuple{N, Symbol} where {N} = (),
+        kwargs...,
+    )
+    !_vLc(G, within, (:Point, context...)) && return true
+    b = is_identity(G.lie_group, unwrap_validation(g); kwargs...)
+    b || _msg(G, DomainError(g, "The point is not the identity on $(G.lie_group)."); error = error)
+    return b
+end
 function is_identity(
         G::ValidationLieGroup{𝔽, O}, e::Identity{O}; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
@@ -564,9 +566,14 @@ end
 function is_identity(
         G::ValidationLieGroup{𝔽, <:AbstractGroupOperation},
         e::Identity{<:AbstractGroupOperation};
+        error::Symbol = G.mode,
+        within::Union{Nothing, Function} = nothing,
+        context::NTuple{N, Symbol} where {N} = (),
         kwargs...,
     ) where {𝔽}
-    return is_identity(G.lie_group, e)
+    !_vLc(G, within, (:Point, context...)) && return true
+    _msg(G, DomainError(e, "The point is not the identity on $(G.lie_group)."); error = error)
+    return false
 end
 function ManifoldsBase.is_point(
         G::ValidationLieGroup,
@@ -776,24 +783,31 @@ function Base.log(
     is_point(LieAlgebra(G), X; within = log, context = (:Output,), kwargs...)
     return ValidationLieAlgebraTangentVector(X)
 end
+function Base.log(G::ValidationLieGroup, g, h; kwargs...)
+    is_point(G, g; within = log, context = (:Input,), kwargs...)
+    is_point(G, h; within = log, context = (:Input,), kwargs...)
+    X = log(G.lie_group, unwrap_validation(g), unwrap_validation(h))
+    is_point(LieAlgebra(G), X; within = log, context = (:Output,), kwargs...)
+    return ValidationLieAlgebraTangentVector(X)
+end
 function ManifoldsBase.log!(G::ValidationLieGroup, X, g; kwargs...)
     is_point(G, g; within = log, context = (:Input,), kwargs...)
     log!(G.lie_group, unwrap_validation(X), unwrap_validation(g))
-    is_point(LieAlgebra(G), X; within = log, context = (:Input,), kwargs...)
+    is_point(LieAlgebra(G), X; within = log, context = (:Output,), kwargs...)
     return X
 end
 function ManifoldsBase.log!(
         G::ValidationLieGroup{𝔽, O}, X, e::Identity{O}; kwargs...
     ) where {𝔽, O <: AbstractGroupOperation}
-    log!(G.lie_group, X, e)
+    log!(G.lie_group, unwrap_validation(X), e)
     is_point(LieAlgebra(G), X; within = log, context = (:Output,), kwargs...)
-    return ValidationLieAlgebraTangentVector(X)
+    return X
 end
 function ManifoldsBase.log!(G::ValidationLieGroup, X, g, h; kwargs...)
     is_point(G, g; within = log, context = (:Input,), kwargs...)
     is_point(G, h; within = log, context = (:Input,), kwargs...)
     log!(G.lie_group, unwrap_validation(X), unwrap_validation(g), unwrap_validation(h))
-    is_point(LieAlgebra(G), X; within = log, context = (:Input,), kwargs...)
+    is_point(LieAlgebra(G), X; within = log, context = (:Output,), kwargs...)
     return X
 end
 
@@ -812,11 +826,58 @@ function LinearAlgebra.norm(
     return norm(LieAlgebra(G), X)
 end
 
-function Base.rand(G::ValidationLieGroup; vector_at = nothing, kwargs...)
+function pull_back_tangent(
+        G::ValidationLieGroup, g, X;
+        e = identity_element(G.lie_group, typeof(unwrap_validation(g))), kwargs...,
+    )
+    is_point(G, g; within = pull_back_tangent, context = (:Input,), kwargs...)
+    Y = pull_back_tangent(
+        G.lie_group, unwrap_validation(g), unwrap_validation(X); e = unwrap_validation(e)
+    )
+    is_point(LieAlgebra(G), Y; within = pull_back_tangent, context = (:Output,), kwargs...)
+    return ValidationLieAlgebraTangentVector(Y)
+end
+function pull_back_tangent!(
+        G::ValidationLieGroup, Y, g, X;
+        e = identity_element(G.lie_group, typeof(unwrap_validation(g))), kwargs...,
+    )
+    is_point(G, g; within = pull_back_tangent, context = (:Input,), kwargs...)
+    pull_back_tangent!(
+        G.lie_group, unwrap_validation(Y), unwrap_validation(g), unwrap_validation(X);
+        e = unwrap_validation(e),
+    )
+    is_point(LieAlgebra(G), Y; within = pull_back_tangent, context = (:Output,), kwargs...)
+    return Y
+end
+
+function push_forward_tangent(
+        G::ValidationLieGroup, g, X;
+        e = identity_element(G.lie_group, typeof(unwrap_validation(g))), kwargs...,
+    )
+    is_point(G, g; within = push_forward_tangent, context = (:Input,), kwargs...)
+    is_point(LieAlgebra(G), X; within = push_forward_tangent, context = (:Input,), kwargs...)
+    return push_forward_tangent(
+        G.lie_group, unwrap_validation(g), unwrap_validation(X); e = unwrap_validation(e)
+    )
+end
+function push_forward_tangent!(
+        G::ValidationLieGroup, Y, g, X;
+        e = identity_element(G.lie_group, typeof(unwrap_validation(g))), kwargs...,
+    )
+    is_point(G, g; within = push_forward_tangent, context = (:Input,), kwargs...)
+    is_point(LieAlgebra(G), X; within = push_forward_tangent, context = (:Input,), kwargs...)
+    push_forward_tangent!(
+        G.lie_group, unwrap_validation(Y), unwrap_validation(g), unwrap_validation(X);
+        e = unwrap_validation(e),
+    )
+    return Y
+end
+
+function Base.rand(G::ValidationLieGroup; vector_at = nothing, σ::Real = 1.0, kwargs...)
     if vector_at !== nothing
         is_point(G, vector_at; within = rand, context = (:Input,), kwargs...)
     end
-    gX = rand(G.lie_group; vector_at = vector_at, kwargs...)
+    gX = rand(G.lie_group; vector_at = unwrap_validation(vector_at), σ = σ, kwargs...)
     if vector_at !== nothing
         is_point(LieAlgebra(G), gX; within = rand, context = (:Output,), kwargs...)
     else
@@ -826,7 +887,7 @@ function Base.rand(G::ValidationLieGroup; vector_at = nothing, kwargs...)
 end
 
 function Random.rand!(
-        rng::AbstractRNG, G::ValidationLieGroup, gX; vector_at = nothing, kwargs...
+        rng::AbstractRNG, G::ValidationLieGroup, gX; vector_at = nothing, σ::Real = 1.0, kwargs...
     )
     if vector_at !== nothing
         is_point(G, vector_at; within = rand, context = (:Input,), kwargs...)
@@ -835,10 +896,11 @@ function Random.rand!(
             G.lie_group,
             unwrap_validation(gX);
             vector_at = unwrap_validation(vector_at),
+            σ = σ,
             kwargs...,
         )
     else
-        rand!(rng, G.lie_group, unwrap_validation(gX); kwargs...)
+        rand!(rng, G.lie_group, unwrap_validation(gX); σ = σ, kwargs...)
     end
     if vector_at !== nothing
         is_point(LieAlgebra(G), gX; within = rand, context = (:Output,), kwargs...)
@@ -858,7 +920,7 @@ function Base.show(io::IO, G::ValidationLieGroup)
         * mode = :$(G.mode)
     """
     G_ig = G.ignore_contexts
-    (length(G_ig) > 0) && (s *= "    * ignore_context = $(G_ig)\n")
+    (length(G_ig) > 0) && (s *= "    * ignore_contexts = $(G_ig)\n")
     G_if = G.ignore_functions
     (length(G_if) > 0) && (s *= "    * ignore_functions = $(G_if)")
     return print(io, s)
@@ -877,7 +939,7 @@ function ManifoldsBase.vee!(
     is_point(𝔤, X; within = vee, context = (:Input,), kwargs...)
     G = base_lie_group(𝔤).lie_group
     vee!(LieAlgebra(G), unwrap_validation(c), unwrap_validation(X))
-    return X
+    return c
 end
 
 function ManifoldsBase.zero_vector(
@@ -903,6 +965,6 @@ function ManifoldsBase.zero_vector!(
         𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, X::T
     ) where {𝔽, O <: AbstractGroupOperation, T}
     G = base_lie_group(𝔤).lie_group
-    T2 = typeof(unwrap_validation(X))
-    return ValidationLieAlgebraTangentVector(zero_vector(G, T2))
+    zero_vector!(LieAlgebra(G), unwrap_validation(X))
+    return X
 end

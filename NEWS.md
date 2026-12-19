@@ -112,6 +112,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `jacobian_conjugate` and `jacobian_conjugate!` on a `ValidationLieGroup` use the given basis and accept the keyword `X`.
 * `jacobian_exp` and `jacobian_exp!` work on a `ValidationLieGroup`.
 * `lie_bracket` and `lie_bracket!` on a `ValidationLieGroup` check both arguments and the result.
+* `vee!` on the Lie algebra of a `ValidationLieGroup` returns the coordinates it filled.
+* `zero_vector!` on the Lie algebra of a `ValidationLieGroup` overwrites and returns its argument.
+* `rand` and `rand!` on a `ValidationLieGroup` accept the keyword `σ` and a wrapped `vector_at`.
+* `log!` on a `ValidationLieGroup` checks its result as an output.
+* `diff_inv` and `log(G, g, h)` on a `ValidationLieGroup` return a `ValidationLieAlgebraTangentVector`.
+* `pull_back_tangent`, `push_forward_tangent`, and the retractions, inverse retractions, and vector transports through the underlying manifold work on a `ValidationLieGroup`.
+* `log!(G, X, e)` on a `ValidationLieGroup` returns `X`.
+* `ValidationLieGroup` accepts a single `Symbol` for `ignore_contexts`.
+* `is_identity` on a `ValidationLieGroup` takes the keywords of `is_point`, passes the others on, and reports a point that is not the identity in the mode of the group.
+* `ValidationLieGroup` accepts every `AbstractLieGroup`, for example a `MetricLieGroup`.
+* The `ValidationLieGroup` constructor no longer builds a `ValidationManifold` it never used, and its argument `check_manifold` is removed.
+* `apply` and `apply!` of an `AdditionGroupAction` accept the `Identity`.
 
 ## [0.1.12] 2026-08-24
 
