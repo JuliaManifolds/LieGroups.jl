@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `diff_conjugate` on the `SpecialGalileanGroup`. With it `adjoint` and `jacobian_conjugate` work there.
 * `LieGroups.Test.test_inv_compose` tests aliased input, controlled by a `test_aliased` keyword.
 * `diff_conjugate` and `diff_inv` on the `SpecialEuclideanGroup`. With them `adjoint` and `jacobian_conjugate` work there.
+* `diff_apply` and `diff_apply!` for `LeftMultiplicationGroupAction`.
+* `diff_group_apply` and `diff_group_apply!` at the identity for row-wise left multiplication.
 
 ### Fixed
 
@@ -124,6 +126,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `ValidationLieGroup` accepts every `AbstractLieGroup`, for example a `MetricLieGroup`.
 * The `ValidationLieGroup` constructor no longer builds a `ValidationManifold` it never used, and its argument `check_manifold` is removed.
 * `apply` and `apply!` of an `AdditionGroupAction` accept the `Identity`.
+* `InverseRightGroupOperationAction` now applies `g` to `h` as `h ∘ inv(g)`.
+* Row-wise left multiplication agrees with `apply!` for complex matrices.
+* Row-wise and column-wise actions now support other inner actions that implement `apply!` on the corresponding slices.
+* `AdditionGroupAction` and `RotationAroundAxisAction` now accept the identity element.
+* `diff_group_apply` at the identity no longer defaults to `Float64`.
+* `show` for `GroupOperationAction` now prints the action type as a positional argument.
 
 ## [0.1.12] 2026-08-24
 

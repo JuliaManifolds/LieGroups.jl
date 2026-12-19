@@ -55,6 +55,7 @@ using ManifoldsBase: is_flat
     expectations2 = Dict(:manifold => G, :group => G, :repr => "")
     @testset "Translation group operation action" begin
         # A first group action Test
+        @test apply(GroupOperationAction(G, InverseRightGroupOperationAction()), g1, g2) == g2 - g1
         for t in [
                 RightGroupOperationAction(),
                 LeftGroupOperationAction(),
@@ -64,7 +65,7 @@ using ManifoldsBase: is_flat
             A = GroupOperationAction(G, t)
             properties2[:Name] = "with $A"
             properties2[:Aliased] = false # + does not work aliased, hence apply! does not, here, either.
-            expectations2[:repr] = "GroupOperationAction($G; type=$t)"
+            expectations2[:repr] = "GroupOperationAction($G, $t)"
             LieGroups.Test.test_group_action(A, properties2, expectations2)
         end
     end

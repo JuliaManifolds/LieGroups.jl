@@ -1,7 +1,7 @@
 @doc raw"""
     RotationAroundAxisAction(axis::AbstractVector)
 
-Space of actions of the circle group [`CircleGroup`](@ref) on $ℝ^3$ around given `axis`.
+The action of the [`CircleGroup`](@ref) on ``ℝ^3`` by rotation about the unit vector `axis`.
 """
 struct RotationAroundAxisAction{TA <: AbstractVector} <: AbstractLeftGroupActionType
     axis::TA
@@ -16,7 +16,7 @@ end
 @doc raw"""
     apply(A::GroupAction{<:RotationAroundAxisAction}, θ, p)
 
-Rotate point `p` from [`Euclidean`](@extref `Manifolds.Euclidean`) manifold around axis `A.axis` by angle `θ`.
+Rotate point `p` from [`Euclidean`](@extref `Manifolds.Euclidean`) manifold around axis `A.type.axis` by angle `θ`.
 The formula reads
 
 ````math
@@ -30,6 +30,9 @@ apply(A::GroupAction{<:RotationAroundAxisAction}, θ, p)
 function apply(A::GroupAction{<:RotationAroundAxisAction}, θ::AbstractArray, p)
     # this method is here to make sure that θ represented by 1-element vectors works
     return apply(A, θ[], p)
+end
+function apply(::GroupAction{<:RotationAroundAxisAction}, ::Identity{AdditionGroupOperation}, p)
+    return copy(p)
 end
 
 function apply!(A::GroupAction{<:RotationAroundAxisAction}, q, θ, p)

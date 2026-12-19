@@ -15,10 +15,23 @@ struct RowwiseGroupAction{A <: AbstractGroupActionType} <: AbstractGroupActionTy
 end
 
 function apply(::GroupAction{RowwiseGroupAction{LeftMultiplicationGroupAction}}, g, p)
-    return (g * p')'
+    return transpose(g * transpose(p))
 end
-function apply!(a::GroupAction{RowwiseGroupAction{LeftMultiplicationGroupAction}}, q, g, p)
+function apply!(a::GroupAction{<:RowwiseGroupAction}, q, g, p)
     b = GroupAction(a.type.action, a.group, a.manifold)
-    map((qrow, prow) -> apply!(b, qrow, g, prow), eachrow(q), eachrow(p))
+    foreach((qrow, prow) -> apply!(b, qrow, g, prow), eachrow(q), eachrow(p))
     return q
+end
+
+function diff_group_apply!(
+        ::GroupAction{RowwiseGroupAction{LeftMultiplicationGroupAction}},
+        Y,
+        ::Identity{MatrixMultiplicationGroupOperation},
+        p,
+        X,
+    )
+    if Base.mightalias(Y, X) || Base.mightalias(Y, p)
+        return Y .= p * transpose(X)
+    end
+    return mul!(Y, p, transpose(X))
 end
