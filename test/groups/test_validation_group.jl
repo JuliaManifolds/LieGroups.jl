@@ -14,9 +14,9 @@ using Manifolds: flat
         diff_conjugate, diff_inv, diff_left_compose, diff_right_compose,
         exp,
         hat,
-        identity_element, inv, inv_left_compose, inv_right_compose, is_identity,
+        identity_element, inner, inv, inv_left_compose, inv_right_compose, is_identity,
         lie_bracket,
-        jacobian_conjugate,
+        jacobian_conjugate, jacobian_exp,
         log,
         rand,
         show,
@@ -59,15 +59,31 @@ using Manifolds: flat
         @test LieGroups.ValidationLieAlgebraTangentVector(vX1) === vX1
         # unwrap works also in ManifoldsBase
         ManifoldsBase.internal_value(vX1) === X1
+        # coordinates to a Lie algebra element, allocating and in-place
+        @test get_vector(LieAlgebra(VG), [1.0, 2.0, 3.0]) isa ValidationLieAlgebraTangentVector
+        @test get_vector(LieAlgebra(VG), [1.0, 2.0, 3.0]).value == [1.0, 2.0, 3.0]
+        Xd = ValidationLieAlgebraTangentVector(zeros(3))
+        @test get_vector!(LieAlgebra(VG), Xd, [1.0, 2.0, 3.0]) === Xd
+        @test Xd.value == [1.0, 2.0, 3.0]
         # non-typed default hat
         @test hat(LieAlgebra(VG), [1.0, 2.0, 3.0]).value == [1.0, 2.0, 3.0]
+        # the coordinates of a translation are its entries
+        @test get_coordinates(LieAlgebra(VG), vX3, DefaultLieAlgebraOrthogonalBasis()) == X3
+        @test get_coordinates!(LieAlgebra(VG), zeros(3), vX3, DefaultLieAlgebraOrthogonalBasis()) == X3
         e = ones(3)
         # check inplace disambiguation
         @test identity_element!(VG, e) == zeros(3)
+        # the in-place exponential map returns the point it computed
+        h1 = zeros(3)
+        @test exp!(VG, h1, g1, X1) === h1
+        @test h1 == g1 + X1
         @test is_vector(VG, Identity(VG), X1)
         @test is_vector(VG, Identity(VG), vX1)
         # fallback on Real fails here since X=2.0 is not a tangent vector
         @test_throws DomainError norm(LieAlgebra(VG), 2.0)
+        # both arguments of the Lie bracket are validated
+        @test_throws DomainError lie_bracket(LieAlgebra(VG), X1, [1.0, 2.0])
+        @test_throws DomainError lie_bracket!(LieAlgebra(VG), zeros(3), X1, [1.0, 2.0])
         # Deactivate test
         VG2 = ValidationLieGroup(G; ignore_contexts = [:Input])
         @test norm(LieAlgebra(VG2), 2.0) isa Number
@@ -76,6 +92,14 @@ using Manifolds: flat
         Y = zero_vector(LieAlgebra(VG))
         @test Y isa ValidationLieAlgebraTangentVector
         @test Y.value == zeros(3)
+        # the inner product of the wrapped Lie algebra: tr(ΩᵀΩ) for rotations,
+        # tr(ΩᵀΩ) + |v|² for rigid motions
+        VR = ValidationLieGroup(SpecialOrthogonalGroup(2))
+        R1 = ValidationLieAlgebraTangentVector([0.0 -0.3; 0.3 0.0])
+        @test inner(LieAlgebra(VR), R1, R1) ≈ 0.18
+        VE = ValidationLieGroup(SpecialEuclideanGroup(2))
+        E1 = ValidationLieAlgebraTangentVector([0.0 -0.3 1.0; 0.3 0.0 2.0; 0.0 0.0 0.0])
+        @test inner(LieAlgebra(VE), E1, E1) ≈ 5.18
     end
     @testset "_msg defaults w/strings" begin
         @test_logs (:warn, "msg") LieGroups._msg(VG, "msg"; error = :warn)
@@ -131,11 +155,33 @@ using Manifolds: flat
         @test_throws DomainError isapprox(VG, e2, e2)
         @test_throws DomainError isapprox(VG, e2, g1)
         @test_throws DomainError isapprox(VG, g1, e2)
+        # on a Lie algebra whose check compares matrices
+        VS = ValidationLieGroup(SpecialOrthogonalGroup(3))
+        Xs = [0.0 -0.3 0.2; 0.3 0.0 -0.1; -0.2 0.1 0.0]
+        @test isapprox(LieAlgebra(VS), Xs, Xs)
+        @test !isapprox(LieAlgebra(VS), Xs, 2 .* Xs)
+        # the check follows the mode of the validation group
+        @test_throws DomainError isapprox(LieAlgebra(VG), [1.0, 2.0], [1.0, 2.0])
     end
     @testset "is_flat and injectivity_radius passthrough" begin
         # SE(2) is flat, SE(3) is not, the Heisenberg exponential is a diffeomorphism
         @test is_flat(ValidationLieGroup(SpecialEuclideanGroup(2)))
         @test !is_flat(ValidationLieGroup(SpecialEuclideanGroup(3)))
         @test injectivity_radius(ValidationLieGroup(HeisenbergGroup(1))) == Inf
+    end
+    @testset "Jacobian of the conjugation in a given basis" begin
+        SO3 = SpecialOrthogonalGroup(3)
+        VS = ValidationLieGroup(SO3)
+        𝔰 = LieAlgebra(SO3)
+        # the orthonormal basis of the Lie algebra with its first two vectors swapped
+        E = [hat(𝔰, [0.0, 1.0, 0.0]), hat(𝔰, [1.0, 0.0, 0.0]), hat(𝔰, [0.0, 0.0, 1.0])]
+        B = CachedBasis(DefaultOrthonormalBasis(), E ./ sqrt(2))
+        # conjugation by a quarter turn about the z-axis is Ad(g) = [0 -1 0; 1 0 0; 0 0 1]
+        # in the default basis; swapping the first two basis vectors swaps rows and columns
+        g = [0.0 -1.0 0.0; 1.0 0.0 0.0; 0.0 0.0 1.0]
+        J = [0.0 1.0 0.0; -1.0 0.0 0.0; 0.0 0.0 1.0]
+        @test jacobian_conjugate(VS, g, g, B) ≈ J
+        @test jacobian_conjugate(VS, g, g, B; X = zeros(3, 3)) ≈ J
+        @test jacobian_conjugate!(VS, zeros(3, 3), g, g, B; X = zeros(3, 3)) ≈ J
     end
 end

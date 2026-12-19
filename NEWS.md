@@ -104,6 +104,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `jacobian_exp` on `SpecialEuclideanGroup(2)` keeps its accuracy for rotation angles just above 10⁻⁴.
 * `jacobian_exp` on `SpecialEuclideanGroup(3)` uses the correct small-angle expansion and keeps its accuracy for rotation angles around 10⁻⁴.
 * `exp` on `SpecialEuclideanGroup(2)` and `SpecialEuclideanGroup(3)` keeps full precision for small rotation angles, keeps the precision of `BigFloat`, and is finite for tiny rotation angles.
+* `exp!(G, h, g, X)` on a `ValidationLieGroup` returns `h`.
+* `get_coordinates` and `get_coordinates!` on the Lie algebra of a `ValidationLieGroup` accept wrapped Lie algebra elements.
+* `get_vector` and `get_vector!` on the Lie algebra of a `ValidationLieGroup` accept, check and return wrapped Lie algebra elements.
+* `inner` on the Lie algebra of a `ValidationLieGroup` validates its arguments and returns the inner product of the wrapped Lie group.
+* `isapprox` on the Lie algebra of a `ValidationLieGroup` works for every group and respects the mode and the ignored contexts.
+* `jacobian_conjugate` and `jacobian_conjugate!` on a `ValidationLieGroup` use the given basis and accept the keyword `X`.
+* `jacobian_exp` and `jacobian_exp!` work on a `ValidationLieGroup`.
+* `lie_bracket` and `lie_bracket!` on a `ValidationLieGroup` check both arguments and the result.
 
 ## [0.1.12] 2026-08-24
 

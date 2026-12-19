@@ -384,7 +384,51 @@ function ManifoldsBase.exp!(G::ValidationLieGroup, h, g, X; kwargs...)
     is_point(LieAlgebra(G), X; within = exp, context = (:Input,), kwargs...)
     exp!(G.lie_group, unwrap_validation(h), unwrap_validation(g), unwrap_validation(X))
     is_point(G, h; within = exp, context = (:Output,), kwargs...)
-    return g
+    return h
+end
+
+function ManifoldsBase.get_coordinates(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, X,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis(); kwargs...,
+    ) where {𝔽, O <: AbstractGroupOperation}
+    is_point(𝔤, X; within = get_coordinates, context = (:Input,), kwargs...)
+    G = base_lie_group(𝔤).lie_group
+    return get_coordinates(LieAlgebra(G), unwrap_validation(X), B)
+end
+function ManifoldsBase.get_coordinates!(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, c, X,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis(); kwargs...,
+    ) where {𝔽, O <: AbstractGroupOperation}
+    is_point(𝔤, X; within = get_coordinates, context = (:Input,), kwargs...)
+    G = base_lie_group(𝔤).lie_group
+    get_coordinates!(LieAlgebra(G), c, unwrap_validation(X), B)
+    return c
+end
+
+function ManifoldsBase.get_vector(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup},
+        c,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        tangent_vector_type = nothing,
+        kwargs...,
+    ) where {𝔽, O <: AbstractGroupOperation}
+    G = base_lie_group(𝔤).lie_group
+    T = unwrap_validation_type(tangent_vector_type)
+    X = get_vector(LieAlgebra(G), c, B; tangent_vector_type = T)
+    is_point(𝔤, X; within = get_vector, context = (:Output,), kwargs...)
+    return ValidationLieAlgebraTangentVector(X)
+end
+function ManifoldsBase.get_vector!(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup},
+        X,
+        c,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        kwargs...,
+    ) where {𝔽, O <: AbstractGroupOperation}
+    G = base_lie_group(𝔤).lie_group
+    get_vector!(LieAlgebra(G), unwrap_validation(X), c, B)
+    is_point(𝔤, X; within = get_vector, context = (:Output,), kwargs...)
+    return X
 end
 
 function ManifoldsBase.hat(
@@ -424,6 +468,29 @@ function identity_element!(G::ValidationLieGroup, g; kwargs...)
 end
 
 ManifoldsBase.injectivity_radius(G::ValidationLieGroup) = injectivity_radius(G.lie_group)
+
+function ManifoldsBase.inner(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, X, Y; kwargs...
+    ) where {𝔽, O <: AbstractGroupOperation}
+    return _inner_validation(𝔤, X, Y; kwargs...)
+end
+# the next two resolve the ambiguities with the inner products of the operations
+function ManifoldsBase.inner(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, X, Y; kwargs...
+    ) where {𝔽, O <: AbstractMultiplicationGroupOperation}
+    return _inner_validation(𝔤, X, Y; kwargs...)
+end
+function ManifoldsBase.inner(
+        𝔤::LieAlgebra{ℝ, AdditionGroupOperation, <:ValidationLieGroup}, X, Y; kwargs...
+    )
+    return _inner_validation(𝔤, X, Y; kwargs...)
+end
+function _inner_validation(𝔤, X, Y; kwargs...)
+    G = base_lie_group(𝔤).lie_group
+    is_point(𝔤, X; within = inner, context = (:Input,), kwargs...)
+    is_point(𝔤, Y; within = inner, context = (:Input,), kwargs...)
+    return inner(LieAlgebra(G), unwrap_validation(X), unwrap_validation(Y))
+end
 
 function Base.inv(G::ValidationLieGroup, g; kwargs...)
     is_point(G, g; within = inv, context = (:Input,), kwargs...)
@@ -598,8 +665,8 @@ function ManifoldsBase.isapprox(
     G = base_lie_group(𝔤).lie_group
     _X = unwrap_validation(X)
     _Y = unwrap_validation(Y)
-    is_point(LieAlgebra(G), _X; within = isapprox, context = (:Input,), kwargs...)
-    is_point(LieAlgebra(G), _Y; within = isapprox, context = (:Input,), kwargs...)
+    is_point(𝔤, _X; within = isapprox, context = (:Input,), kwargs...)
+    is_point(𝔤, _Y; within = isapprox, context = (:Input,), kwargs...)
     return isapprox(LieAlgebra(G), _X, _Y; kwargs...)
 end
 
@@ -608,11 +675,14 @@ function jacobian_conjugate(
         g,
         h,
         B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        X = zero_vector(LieAlgebra(G.lie_group)),
         kwargs...,
     )
     is_point(G, g; within = jacobian_conjugate, context = (:Input,), kwargs...)
     is_point(G, h; within = jacobian_conjugate, context = (:Input,), kwargs...)
-    J = jacobian_conjugate(G.lie_group, unwrap_validation(g), unwrap_validation(h))
+    _g, _h = unwrap_validation(g), unwrap_validation(h)
+    J = ManifoldsBase.allocate_result(G.lie_group, jacobian_conjugate, _g, _h, B)
+    jacobian_conjugate!(G.lie_group, J, _g, _h, B; X = unwrap_validation(X))
     return J
 end
 function jacobian_conjugate!(
@@ -621,11 +691,35 @@ function jacobian_conjugate!(
         g,
         h,
         B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        X = zero_vector(LieAlgebra(G.lie_group)),
         kwargs...,
     )
     is_point(G, g; within = jacobian_conjugate, context = (:Input,), kwargs...)
     is_point(G, h; within = jacobian_conjugate, context = (:Input,), kwargs...)
-    jacobian_conjugate!(G.lie_group, J, unwrap_validation(g), unwrap_validation(h))
+    jacobian_conjugate!(
+        G.lie_group, J, unwrap_validation(g), unwrap_validation(h), B; X = unwrap_validation(X)
+    )
+    return J
+end
+
+function jacobian_exp(
+        G::ValidationLieGroup,
+        X,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        kwargs...,
+    )
+    is_point(LieAlgebra(G), X; within = jacobian_exp, context = (:Input,), kwargs...)
+    return jacobian_exp(G.lie_group, unwrap_validation(X), B)
+end
+function jacobian_exp!(
+        G::ValidationLieGroup,
+        J,
+        X,
+        B::AbstractBasis = DefaultLieAlgebraOrthogonalBasis();
+        kwargs...,
+    )
+    is_point(LieAlgebra(G), X; within = jacobian_exp, context = (:Input,), kwargs...)
+    jacobian_exp!(G.lie_group, J, unwrap_validation(X), B)
     return J
 end
 
@@ -634,7 +728,7 @@ function lie_bracket(
     ) where {𝔽, O <: AbstractGroupOperation}
     G = base_lie_group(𝔤).lie_group
     is_point(𝔤, X; within = lie_bracket, context = (:Input,), kwargs...)
-    is_point(𝔤, X; within = lie_bracket, context = (:Input,), kwargs...)
+    is_point(𝔤, Y; within = lie_bracket, context = (:Input,), kwargs...)
     Z = lie_bracket(LieAlgebra(G), unwrap_validation(X), unwrap_validation(Y))
     is_point(𝔤, Z; within = lie_bracket, context = (:Output,), kwargs...)
     return ValidationLieAlgebraTangentVector(Z)
@@ -644,11 +738,11 @@ function lie_bracket!(
     ) where {𝔽, O <: AbstractGroupOperation}
     G = base_lie_group(𝔤).lie_group
     is_point(𝔤, X; within = lie_bracket, context = (:Input,), kwargs...)
-    is_point(𝔤, X; within = lie_bracket, context = (:Input,), kwargs...)
+    is_point(𝔤, Y; within = lie_bracket, context = (:Input,), kwargs...)
     lie_bracket!(
         LieAlgebra(G), unwrap_validation(Z), unwrap_validation(X), unwrap_validation(Y)
     )
-    is_point(𝔤, X; within = lie_bracket, context = (:Output,), kwargs...)
+    is_point(𝔤, Z; within = lie_bracket, context = (:Output,), kwargs...)
     return Z
 end
 
