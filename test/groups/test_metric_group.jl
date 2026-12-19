@@ -52,6 +52,8 @@ end
         )
         expectations = Dict(:repr => "MetricLieGroup(SpecialOrthogonalGroup(2), LieGroups.Test.DummyMetric())")
         LieGroups.Test.test_lie_group(G, properties, expectations)
+        # the same through a validation group, which admits every AbstractLieGroup
+        LieGroups.Test.test_lie_group(ValidationLieGroup(G), properties, Dict())
         rm = BaseManifoldRetraction(ExponentialRetraction())
         @test retract(G, g2, X1, rm) == retract(SO2, g2, X1, rm)
         @test pull_back_tangent(G, g2, X1) == pull_back_tangent(SO2, g2, X1)
