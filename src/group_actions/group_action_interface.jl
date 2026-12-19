@@ -310,12 +310,13 @@ function diff_group_apply(A::GroupAction, g, p, X)
     diff_group_apply!(A, Y, g, p, X)
     return Y
 end
+function diff_group_apply(A::GroupAction, g::Identity, p::Identity, X)
+    Y = allocate_on(A.manifold, TangentSpaceType(), Array{eltype(X)})
+    diff_group_apply!(A, Y, g, p, X)
+    return Y
+end
 function diff_group_apply(A::GroupAction, g::Identity, p, X)
-    Y = if p isa Identity
-        allocate_on(A.manifold, TangentSpaceType(), Array{eltype(X)})
-    else
-        allocate_result(base_manifold(A), diff_group_apply, p, X)
-    end
+    Y = allocate_result(base_manifold(A), diff_group_apply, p, X)
     diff_group_apply!(A, Y, g, p, X)
     return Y
 end
