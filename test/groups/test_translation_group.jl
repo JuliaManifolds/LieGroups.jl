@@ -56,6 +56,14 @@ using ManifoldsBase: is_flat
     @testset "Translation group operation action" begin
         # A first group action Test
         @test apply(GroupOperationAction(G, InverseRightGroupOperationAction()), g1, g2) == g2 - g1
+        @testset "Differential at two symbolic identities" begin
+            e = Identity(G)
+            X = Float32[1, -2, 3]
+            A = GroupOperationAction(G, InverseRightGroupOperationAction())
+            Y = diff_group_apply(A, e, e, X)
+            @test Y == -X
+            @test eltype(Y) == Float32
+        end
         for t in [
                 RightGroupOperationAction(),
                 LeftGroupOperationAction(),
