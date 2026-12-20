@@ -14,9 +14,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
-          version: "1.7.29"
-      - uses: julia-actions/setup-julia@latest
-        with:
           version: "1.11.9"
       - uses: julia-actions/setup-julia@v3
         with:
