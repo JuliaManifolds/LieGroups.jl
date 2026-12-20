@@ -13,7 +13,7 @@ using Aqua, LieGroups, Test, LinearAlgebra
     )
 end
 
-# Interims solution until we properly fix the ambiguities
+# Interim solution until we properly fix the ambiguities
 @testset "Ambiguities" begin
     ms = Test.detect_ambiguities(LieGroups)
     ms = [mm for mm in ms if mm[1].name != :getindex]

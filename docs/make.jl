@@ -34,7 +34,7 @@ tutorials_in_menu = !("--exclude-tutorials" ∈ ARGS)
 tutorials_menu =
     "How to..." => [
     "🚀 Get Started with LieGroups.jl" => "tutorials/getstarted.md",
-    "Transition from `GroupManifolds`" => "tutorials/transition.md",
+    "Transition from `GroupManifold`" => "tutorials/transition.md",
 ]
 all_tutorials_exist = true
 for (name, file) in tutorials_menu.second
@@ -122,7 +122,7 @@ base_url = "https://github.com/JuliaManifolds/LieGroups.jl/blob/main/"
 isdir(generated_path) || mkdir(generated_path)
 for (md_file, doc_file) in [("CONTRIBUTING.md", "contributing.md"), ("NEWS.md", "news.md")]
     open(joinpath(generated_path, doc_file), "w") do io
-        # Point to source license file
+        # Point to the source file in the repository root
         println(
             io,
             """
@@ -149,18 +149,19 @@ makedocs(;
         prettyurls = (get(ENV, "CI", nothing) == "true") || ("--prettyurls" ∈ ARGS),
         assets = ["assets/favicon.ico", "assets/citations.css", "assets/link-icons.css"],
         size_threshold_warn = 200 * 2^10, # raise slightly from 100 to 200 KiB
-        size_threshold = 300 * 2^10,      # raise slightly 200 to to 300 KiB
+        size_threshold = 300 * 2^10,      # raise slightly from 200 to 300 KiB
     ),
     modules = [LieGroups, Base.get_extension(LieGroups, :LieGroupsRecursiveArrayToolsExt), Base.get_extension(LieGroups, :LieGroupsTestExt)],
     authors = "Seth Axen, Mateusz Baran, Ronny Bergmann, Olivier Verdier, and contributors",
     sitename = "LieGroups.jl",
+    expandfirst = ["interface/group.md", "interface/algebra.md", "interface/operations.md", "interface/actions.md"],
     pages = [
         "Home" => "index.md",
         "About" => "about.md",
         (tutorials_in_menu ? [tutorials_menu] : [])...,
         "Lie groups" => [
             "List of Lie groups" => "groups/index.md",
-            "Circle Group" => "groups/circle_group.md",
+            "Circle group" => "groups/circle_group.md",
             "General linear group" => "groups/general_linear.md",
             "Heisenberg group" => "groups/heisenberg_group.md",
             "Orthogonal group" => "groups/orthogonal_group.md",
@@ -169,7 +170,7 @@ makedocs(;
             "Semidirect product group" => "groups/semidirect_product_group.md",
             "Special Euclidean group" => "groups/special_euclidean_group.md",
             "Special Galilean group" => "groups/special_galilean_group.md",
-            "Special linear" => "groups/special_linear.md",
+            "Special linear group" => "groups/special_linear.md",
             "Special orthogonal group" => "groups/special_orthogonal_group.md",
             "Special unitary group" => "groups/special_unitary_group.md",
             "Symplectic group" => "groups/symplectic_group.md",

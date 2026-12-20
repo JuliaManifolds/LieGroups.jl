@@ -24,16 +24,16 @@ hero:
 features:
   - icon: 🪶
     title: Lightweight Interface
-    details: This package provides a lightweight interface to define Lie groups based on the `LieGroup` combining a `AbstractManifold` from `ManifoldsBase.jl` with a `GroupOperation`. Especially the `exp` and `log` maps are here the Lie group ones.
-    link: interface/group.html
+    details: This package provides a lightweight interface to define Lie groups based on the `LieGroup` combining an `AbstractManifold` from `ManifoldsBase.jl` with an `AbstractGroupOperation`. Especially the `exp` and `log` maps are here the Lie group ones.
+    link: /interface/group/index.html
   - icon: 🧮
     title: Lie Algebra and group actions
-    details: The `LieAlgebra` is generically provided including an . Furthermore `GroupActions` allow Lie groups to act on other manifolds.
-    link: interface/algebra.html
+    details: The `LieAlgebra` is generically provided including its Lie bracket and coordinates. Furthermore a `GroupAction` allows Lie groups to act on other manifolds.
+    link: /interface/algebra/index.html
   - icon: ⚡️
     title: Efficient
-    details: When possible, functions are available working in-place, like `exp!` or `log!` to reduce memory allocations. The neutral element, the `Identity{<:GroupOperation}` provides an allocation free implementation that can “materialise” into the correct actual point on the Lie group when necessary.
-    link: /interface/operations.html
+    details: When possible, functions are available working in-place, like `exp!` or `log!` to reduce memory allocations. The neutral element, the `Identity{<:AbstractGroupOperation}` provides an allocation free implementation that can “materialize” into the correct actual point on the Lie group when necessary.
+    link: /interface/operations/index.html
   - icon:
         light: /logo.png
         dark: /logo-dark.png
@@ -45,7 +45,7 @@ features:
   - icon: 📚
     title: Well-documented and -tested
     details: All Lie groups are documented – both their theoretical foundation and all numerical functionality. The theoretical background also refers to further literature. A test suite provides a comprehensive verification for any Lie group, existing and newly written, as well.
-    link: test_suite.html
+    link: /test_suite/index.html
   - icon:
         light: /logo-manifolds.png
         dark: /logo-manifolds-dark.png
@@ -79,13 +79,12 @@ using Pkg; Pkg.add("LieGroups")
 
 Then you can directly start, for example consider the [`SpecialEuclideanGroup`](@ref)
 ``\mathrm{SE}(3)`` representing all orientations and places an object can take in ``ℝ^3``.
-These are characterised by a ``3×3`` rotation matrix together with a point the object is at.
-For example.
-having such a point, we can use the Lie group logarithmic function [`log(G::SpecialEuclideanGroup, g)`](@ref)
+These are characterized by a ``3×3`` rotation matrix together with a point the object is at.
+Having such a point, we can use the Lie group logarithmic function [`log(G::SpecialEuclideanGroup, g)`](@ref)
 and the Lie group exponential function [`exp(G::SpecialEuclideanGroup, X)`](@ref)
 to create an orientation “half the way” from the origin pose.
 
-The default representation is in [homogeneous coordinates]()
+The default representation is in [homogeneous coordinates](https://en.wikipedia.org/wiki/Homogeneous_coordinates).
 
 ```@example start
 using LieGroups
@@ -106,4 +105,4 @@ To check, just “perform that movement” twice with the group operation
 compose(SE3, h, h)
 ```
 
-for more details see the [get started](tutorials/getstarted.md) tutorial.
+For more details see the [get started](tutorials/getstarted.md) tutorial.

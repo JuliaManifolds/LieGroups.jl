@@ -36,7 +36,9 @@ jobs:
         env:
           cache-name: cache-documenter
         with:
-          path: docs/src/tutorials
+          path: |
+            docs/src/tutorials/*
+            !docs/src/tutorials/transition.md
           key: ${{ runner.os }}-${{ env.cache-name }}-${{ hashFiles('tutorials/*.qmd') }}
           restore-keys: |
             ${{ runner.os }}-${{ env.cache-name }}-

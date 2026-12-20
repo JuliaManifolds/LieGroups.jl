@@ -1,6 +1,6 @@
 # Notation on Lie groups
 
-In this package,the notation introduced in [Manifolds.jl Notation](https://juliamanifolds.github.io/Manifolds.jl/latest/misc/notation.html) is used with the following additional parts.
+In this package, the notation introduced in [Manifolds.jl Notation](https://juliamanifolds.github.io/Manifolds.jl/latest/misc/notation.html) is used with the following additional parts.
 
 | Symbol | Description | Also used | Comment |
 |:----:|:--------------- |:----:|:--- |
@@ -12,15 +12,15 @@ In this package,the notation introduced in [Manifolds.jl Notation](https://julia
 | ``\mathrm{D}_af`` | the differential of a map `f`. An index is used to indicate a certain parameter. If ``f`` is defined on or maps into the Lie group, this differential indicates the one with respect to tangent spaces  | | see also note below|
 | ``\mathrm{e}`` | identity element of a group | | |
 | ``\exp_{\mathcal G}(X)`` | The Lie group exponential function | | |
-| ``\exp_g(X)`` | The Lie group exponential map (w.r.t. a Cartan Schouten connection) | | |
+| ``\exp_g(X)`` | The Lie group exponential map (w.r.t. a Cartan-Schouten connection) | | |
 | ``g, h, k`` | elements on a (Lie) group. Sometimes called points. | ``g_1, g_2, ...`` | |
 | ``\mathfrak g`` | a Lie algebra | | |
 | ``\mathcal{G}`` | a Lie group | | |
 | ``\operatorname{J}_f(p)`` | the Jacobian of a map `f` at point `p` | | sometimes left Jacobian, see note below. |
 | ``λ_g: \mathcal G → \mathcal G`` | the left group operation map ``λ_g(h) = g∘h`` | | |
 | ``\log_{\mathcal G}(g)`` | The Lie group logarithmic function | | |
-| ``\log_g(h)`` | The Lie group logarithmic map (w.r.t. a Cartan Schouten connection) | | |
-| ``α: \mathcal M → \mathcal G → \mathcal M`` | a (general) group action | | |
+| ``\log_g(h)`` | The Lie group logarithmic map (w.r.t. a Cartan-Schouten connection) | | |
+| ``α: \mathcal G × \mathcal M → \mathcal M`` | a (general) group action | | |
 | ``ρ_g: \mathcal G → \mathcal G`` | the right group operation map ``ρ_g(h) = h∘g`` | | |
 | ``σ: \mathcal G × \mathcal M → \mathcal M`` | a left group action | | ``σ_g(p)`` to emphasize a fixed group element |
 | ``τ: \mathcal G × \mathcal M → \mathcal M`` | a right group action | ``σ_\mathrm{R}`` | ``τ_g(p)`` to emphasize a fixed group element |
@@ -33,7 +33,7 @@ For a function defined on a [manifold](@extref `ManifoldsBase.AbstractManifold`)
 Df(p) : T_p\mathcal M → T_{f(p)}\mathcal N.
 ```
 
-This is the default in  [`Manifolds.jl`](@extref Manifolds :std:doc:`index`).
+This is the default in [`Manifolds.jl`](@extref Manifolds :std:doc:`index`).
 
 For the case where ``\mathcal M = \mathcal N = \mathcal G`` is an [`AbstractLieGroup`](@ref), the differential can be expressed in terms of the Lie algebra ``\mathfrak g`` as
 
@@ -50,6 +50,6 @@ Throughout `LieGroups.jl` this is the [`DefaultLieAlgebraOrthogonalBasis`](@ref)
 
 ## About left and right Jacobians
 
-This jacobian using ``\mathrm{d}f(g)`` and the [`DefaultLieAlgebraOrthogonalBasis`](@ref) is sometimes called the left Jacobian.
-The other choice using on two tangent space bases of ``T_p\mathcal G`` and ``T_{f(p)}\mathcal G``, respectively, is sometimes called the right Jacobian.
+This Jacobian using ``\mathrm{d}f(g)`` and the [`DefaultLieAlgebraOrthogonalBasis`](@ref) is sometimes called the left Jacobian.
+The other choice, using bases of the two tangent spaces ``T_p\mathcal G`` and ``T_{f(p)}\mathcal G``, is sometimes called the right Jacobian.
 The default throughout `LieGroups.jl` is the left Jacobian.

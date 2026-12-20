@@ -55,26 +55,25 @@ end
 # LaTeX
 # Define LaTeX shortcuts
 _tex(args...; kwargs...) = glossary(:LaTeX, args...; kwargs...)
+# Keep the entries in alphabetical order; letters that differ only in case go lowercase first.
 define!(
     :LaTeX,
     :aligned,
     (lines...) -> raw"\begin{aligned} " * join(lines, raw"\\ ") * raw"\end{aligned}",
 )
 define!(:LaTeX, :big, raw"\big")
-define!(:LaTeX, :big, raw"\big")
-define!(:LaTeX, :bigl, raw"\bigl")
-define!(:LaTeX, :bigr, raw"\bigr")
 define!(:LaTeX, :Big, raw"\Big")
+define!(:LaTeX, :bigl, raw"\bigl")
 define!(:LaTeX, :Bigl, raw"\Bigl")
+define!(:LaTeX, :bigr, raw"\bigr")
 define!(:LaTeX, :Bigr, raw"\Bigr")
-define!(:LaTeX, :cos, raw"\cos")
 define!(:LaTeX, :Cal, (letter) -> raw"\mathcal " * "$letter")
+define!(:LaTeX, :cos, raw"\cos")
 define!(:LaTeX, :def, raw"\coloneqq")
 define!(:LaTeX, :exp, raw"\exp")
 define!(:LaTeX, :frac, (a, b) -> raw"\frac" * "{$a}{$b}")
 define!(:LaTeX, :frak, (letter) -> raw"\mathfrak " * "$letter")
 define!(:LaTeX, :l, "") # lazy fallback for sets
-define!(:LaTeX, :r, "") # lazy fallback for sets
 define!(:LaTeX, :log, raw"\log")
 define!(
     :LaTeX, :norm, (term; index = "") -> raw"\lVert" * " $term " * raw"\rVert" * "_{$index}"
@@ -86,10 +85,8 @@ define!(
 )
 define!(:LaTeX, :qquad, raw"\qquad")
 define!(:LaTeX, :quad, raw"\quad")
+define!(:LaTeX, :r, "") # lazy fallback for sets
 define!(:LaTeX, :rm, (letter) -> raw"\mathrm" * "{$letter}")
-define!(:LaTeX, :sin, raw"\sin")
-define!(:LaTeX, :sqrt, (term) -> raw"\sqrt" * "{$term}")
-define!(:LaTeX, :sum, raw"\sum")
 define!(
     :LaTeX,
     :Set,
@@ -111,6 +108,7 @@ define!(
     ),
 )
 define!(:LaTeX, :sin, raw"\sin")
+define!(:LaTeX, :sqrt, (term) -> raw"\sqrt" * "{$term}")
 define!(:LaTeX, :sum, raw"\sum")
 define!(:LaTeX, :text, (text) -> raw"\text" * "{$(text)}")
 define!(:LaTeX, :transp, raw"\mathrm{T}")
@@ -168,7 +166,7 @@ define!(:Math, :GroupOp, :symbol, "∘")
 define!(:Math, :GroupOp, :description, "the Lie Group operation")
 define!(:Math, :i, _tex(:rm, "i"))
 define!(:Math, :LieAlgebra, :symbol, (; g = "g") -> _tex(:frak, g))
-define!(:Math, :LieAlgebra, :description, "the ie Algebra")
+define!(:Math, :LieAlgebra, :description, "the Lie algebra")
 define!(:Math, :LieGroup, :symbol, (; G = "G") -> _tex(:Cal, G))
 define!(:Math, :LieGroup, :description, "the Lie Group")
 define!(:Math, :M, (; M = "M") -> _math(:Manifold, :symbol; M = M))
@@ -177,21 +175,21 @@ define!(:Math, :Manifold, :description, "the Riemannian manifold")
 define!(:Math, :mapsto, raw"\mapsto")
 define!(:Math, :O, :symbol, _tex(:rm, "O"))
 define!(:Math, :O, :description, "the orthogonal group")
-define!(:Math, :rightarrow, raw"\rightarow")
+define!(:Math, :rightarrow, raw"\rightarrow")
 define!(:Math, :se, :symbol, _tex(:frak, "se"))
 define!(:Math, :se, :description, "the Lie algebra of the special Euclidean group")
 define!(:Math, :SE, :symbol, _tex(:rm, "SE"))
 define!(:Math, :SE, :description, "the special Euclidean group")
 define!(:Math, :sl, :symbol, _tex(:frak, "sl"))
-define!(:Math, :sl, :description, "the Lie algebra of so special linear group")
+define!(:Math, :sl, :description, "the Lie algebra of the special linear group")
 define!(:Math, :SL, :symbol, _tex(:rm, "SL"))
 define!(:Math, :SL, :description, "the special linear group")
 define!(:Math, :so, :symbol, _tex(:frak, "so"))
-define!(:Math, :so, :description, "the Lie algebra of so special orthogonal group")
+define!(:Math, :so, :description, "the Lie algebra of the special orthogonal group")
 define!(:Math, :SO, :symbol, _tex(:rm, "SO"))
 define!(:Math, :SO, :description, "the special orthogonal group")
 define!(:Math, :sp, :symbol, _tex(:frak, "sp"))
-define!(:Math, :sp, :description, "the Lie algebra of so special orthogonal group")
+define!(:Math, :sp, :description, "the Lie algebra of the real symplectic group")
 define!(:Math, :Sp, :symbol, _tex(:rm, "Sp"))
 define!(:Math, :Sp, :description, "the real symplectic group")
 define!(:Math, :SU, :symbol, _tex(:rm, "SU"))
@@ -206,7 +204,7 @@ define!(:Math, :U, :symbol, _tex(:rm, "U"))
 define!(:Math, :U, :description, "the unitary group")
 define!(:Math, :∘, () -> _math(:GroupOp))
 define!(:Math, :⋅, () -> _math(:GroupAction))
-define!(:Math, :𝔤, (; G = "G") -> _math(:LieAlgebra, :symbol; g = "g"))
+define!(:Math, :𝔤, (; g = "g") -> _math(:LieAlgebra, :symbol; g = g))
 
 #
 # ---
@@ -222,7 +220,7 @@ define!(
     = σ_{g^{-1}}(σ_{h^{-1}}(p))
     = σ_{g^{-1}h^{-1}}(p)
     = σ_{(hg)^{-1}}(p)
-    τ_{hg}(p).
+    = τ_{hg}(p).
     ```
     """,
 )
@@ -236,7 +234,7 @@ define!(
     = τ_{g^{-1}}(τ_{h^{-1}}(p))
     = τ_{h^{-1}g^{-1}}(p)
     = τ_{(gh)^{-1}}(p)
-    σ_{gh}(p).
+    = σ_{gh}(p).
     ```
     """,
 )

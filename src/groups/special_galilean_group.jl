@@ -260,7 +260,7 @@ Compute the Jacobian of the Lie group exponential in a basis of the Lie algebra 
 
 The closed form ``\mathbf{J}_ℓ`` of [Kelly:2025; section 8, equations (31)–(36)](@cite) is
 used, evaluated at ``-ξ`` to match the convention of [`jacobian_exp`](@ref).
-In the coordinate order ``ξ = (ρ, ν, ϕ, ι)`` (see [`hat`](@ref)) it has the block structure
+In the coordinate order ``ξ = (ρ, ν, ϕ, ι)`` (see [`hat`](@ref hat(::typeof(LieAlgebra(SpecialGalileanGroup(3))), ::Any))) it has the block structure
 
 ````math
 \mathbf{J}_ℓ(ξ) = \begin{pmatrix}
