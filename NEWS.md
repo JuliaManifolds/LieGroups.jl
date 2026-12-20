@@ -150,6 +150,8 @@ a bit long-ish to cover all detail.
 * `LieGroups.Test.test_diff_group_apply` checks the differential as a tangent vector of the manifold the group acts on and takes an `atol` keyword that `LieGroups.Test.test_group_action` fills from `:atol`.
 * `LieGroups.Test.test_group_action` passes the expectation `:atol` to `test_apply` and `test_diff_apply`, which take an `atol` keyword.
 * `rand` on a `ValidationLieGroup` and on its Lie algebra asks the wrapped Lie group also when called with a random number generator or a type: it returns a matrix on the `SpecialEuclideanGroup` and works on the Lie algebra of the `CircleGroup`.
+* `get_vector(G, g, c, B)` accounts for the coordinate scalar type when inferring the tangent vector type from an array point.
+* `get_vector` and `get_coordinates` support homogeneous matrices on `SpecialEuclideanGroup` with `DefaultOrthogonalBasis` and `DefaultOrthonormalBasis`.
 
 ## [0.1.12] 2026-08-24
 

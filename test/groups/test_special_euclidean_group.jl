@@ -658,3 +658,32 @@ include("jacobian_exp_series_reference.jl")
         @test apply(A, ArrayPartition(R, t), P) == RPt
     end
 end
+
+@testset "SE(n) coordinates in homogeneous and product representations" begin
+    for n in (2, 3), variant in (:left, :right)
+        G = SpecialEuclideanGroup(n; variant = variant)
+        𝔤 = LieAlgebra(G)
+        p = identity_element(G)
+        q = identity_element(G, ArrayPartition)
+        c = BigFloat.(1:manifold_dimension(G))
+        for B in (DefaultOrthonormalBasis(), DefaultOrthogonalBasis(), DefaultLieAlgebraOrthogonalBasis())
+            X = get_vector(G, p, c, B)
+            Y = get_vector(G, q, c, B)
+            @test eltype(X) == eltype(Y) == BigFloat
+            X32 = get_vector(𝔤, c, B; tangent_vector_type = Matrix{Float32})
+            @test X32 isa Matrix{Float32}
+            @test X32 ≈ Float32.(X)
+            @test X[G, :Rotation] ≈ Y[G, :Rotation]
+            @test X[G, :Translation] ≈ Y[G, :Translation]
+            @test get_coordinates(G, p, X, B) ≈ c
+            @test get_vector(𝔤, c, B) ≈ X
+            Z = fill(big"1.0", size(X))
+            @test get_vector!(G, Z, p, c, B) === Z
+            @test Z ≈ X
+            @test all(iszero, Z[end, :])
+            d = similar(c)
+            @test get_coordinates!(G, d, p, Z, B) === d
+            @test d ≈ c
+        end
+    end
+end
