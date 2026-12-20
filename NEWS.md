@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `diff_apply` and `diff_apply!` for `LeftMultiplicationGroupAction`.
 * `diff_group_apply` and `diff_group_apply!` at the identity for row-wise left multiplication.
 * `LieGroups.Test.test_conjugate` tests aliased input, controlled by a `test_aliased` keyword.
+* `LieGroups.Test.test_lie_group` checks that all given points and vectors are valid.
+
+### Changed
+
+* `LieGroups.Test.test_inv` also checks `inv!` with the identity element given as an array.
+* `LieGroups.Test.test_identity(G)` is renamed to `LieGroups.Test.test_is_identity(G)`, after the function `is_identity` it tests. The old name is deprecated and still works.
 
 ### Fixed
 
@@ -136,6 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `LieGroups.Test.test_lie_group` applies a tolerance given for `inv` in `:atols` to the test of `inv` only.
 * `LieGroups.Test.test_lie_group` compares the norm with the expectation `:norm`.
 * `LieGroups.Test.test_compose` checks that composing with the identity returns the other argument.
+* `LieGroups.Test.test_diff_group_apply` checks the differential as a tangent vector of the manifold the group acts on and takes an `atol` keyword that `LieGroups.Test.test_group_action` fills from `:atol`.
+* `LieGroups.Test.test_group_action` passes the expectation `:atol` to `test_apply` and `test_diff_apply`, which take an `atol` keyword.
 
 ## [0.1.12] 2026-08-24
 

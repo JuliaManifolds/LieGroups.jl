@@ -41,9 +41,8 @@ For the case where ``\mathcal M = \mathcal N = \mathcal G`` is an [`AbstractLieG
 \mathrm{d}f(g) : \mathfrak g → \mathfrak g.
 ```
 
-An alternate way to define this differential on the Lie algebra is to consider the (usual) differential ``Dg(p)`` of ``g(q) = f(q⋅p)⋅f(p)^{-1}``.
-
 where we use a different notation on purpose. This second notation is the default throughout `LieGroups.jl`.
+An alternate way to define this differential on the Lie algebra is to consider the (usual) differential ``\mathrm{D}φ(\mathrm{e})`` at the identity of ``φ(h) = f(g)^{-1}∘f(g∘h)``.
 
 The Jacobian ``\operatorname{J}_f(p)`` of ``f`` at ``p`` is the matrix representation of the differential with respect to a basis of each of the tangent spaces.
 For the default representation ``\mathrm{d}f(g)`` we have to choose a basis of the [Lie algebra](@ref LieAlgebra) ``\mathfrak g``.

@@ -50,13 +50,14 @@ end
 Test  `apply`.
 
 # Keyword arguments
+* `atol::Real=0`: the absolute tolerance for the comparisons.
 * `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
 * `expected=missing`: the result of the application of the group action.
 * `test_mutating::Bool=true`: test the mutating functions
 """
 function LieGroups.Test.test_apply(
         A::GroupAction, g, p;
-        expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
+        atol::Real = 0, expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
     )
     return @testset "apply" begin
         q1 = apply(A, g, p)
@@ -65,14 +66,14 @@ function LieGroups.Test.test_apply(
         if test_mutating
             q2 = copy(M, p)
             apply!(A, q2, g, p)
-            @test isapprox(M, q1, q2)
+            @test isapprox(M, q1, q2; atol = atol)
             if test_aliased
                 q3 = copy(M, p)
                 apply!(A, q3, g, q3)
-                @test isapprox(M, q1, q3)
+                @test isapprox(M, q1, q3; atol = atol)
             end
         end
-        !ismissing(expected) && @test isapprox(M, q1, expected)
+        !ismissing(expected) && @test isapprox(M, q1, expected; atol = atol)
     end
 end
 #
@@ -207,7 +208,7 @@ function LieGroups.Test.test_conjugate(
 end
 
 """
-    LieGroups.Test.test_copyto(G::LieGroup, g)
+    LieGroups.Test.test_copyto(G::AbstractLieGroup, g)
 
 Test that `copyto!` works also when copying over an `Identity`.
 
@@ -245,13 +246,14 @@ end
 Test  `diff_apply`.
 
 # Keyword arguments
-* `expected=missing`: the result of the application of the group action.
+* `atol::Real=0`: the absolute tolerance for the comparisons.
+* `expected=missing`: the result of the differential of the group action.
 * `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
 * `test_mutating::Bool=true`: test the mutating functions
 """
 function LieGroups.Test.test_diff_apply(
         A::GroupAction, g, p, X;
-        expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
+        atol::Real = 0, expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
     )
     return @testset "diff_apply" begin
         Y1 = diff_apply(A, g, p, X)
@@ -261,14 +263,14 @@ function LieGroups.Test.test_diff_apply(
         if test_mutating
             Y2 = copy(M, p, X)
             diff_apply!(A, Y2, g, p, X)
-            @test isapprox(M, q, Y1, Y2)
+            @test isapprox(M, q, Y1, Y2; atol = atol)
             if test_aliased
                 Y3 = copy(M, p, X)
                 diff_apply!(A, Y3, g, p, Y3)
-                @test isapprox(M, q, Y1, Y3)
+                @test isapprox(M, q, Y1, Y3; atol = atol)
             end
         end
-        !ismissing(expected) && @test isapprox(M, q, Y1, expected)
+        !ismissing(expected) && @test isapprox(M, q, Y1, expected; atol = atol)
     end
 end
 
@@ -278,32 +280,36 @@ end
 Test  `diff_group_apply`.
 
 # Keyword arguments
-* `expected=missing`: the result of the application of the group action.
+* `atol::Real=0`: the absolute tolerance for the comparisons.
+* `expected=missing`: the result of the differential with respect to the group element.
 * `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
 * `test_mutating::Bool=true`: test the mutating functions
 """
 function LieGroups.Test.test_diff_group_apply(
         A::GroupAction, g, p, X;
-        expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
+        atol::Real = 0, expected = missing, test_mutating::Bool = true, test_aliased::Bool = test_mutating
     )
     return @testset "diff_group_apply" begin
         Y1 = diff_group_apply(A, g, p, X)
         G = base_lie_group(A)
-        @test is_vector(G, g, Y1; error = :error)
+        M = base_manifold(A)
+        q = apply(A, g, p)
+        @test is_vector(M, q, Y1; error = :error)
         𝔤 = LieAlgebra(G)
         if test_mutating
-            Y2 = copy(𝔤, X)
+            Y2 = zero_vector(M, q)
             diff_group_apply!(A, Y2, g, p, X)
-            @test isapprox(𝔤, Y1, Y2)
+            @test isapprox(M, q, Y1, Y2; atol = atol)
             if test_aliased
                 Y3 = copy(𝔤, X)
                 diff_group_apply!(A, Y3, g, p, Y3)
-                @test isapprox(𝔤, Y1, Y3)
+                @test isapprox(M, q, Y1, Y3; atol = atol)
             end
         end
         e = Identity(G)
-        @test is_vector(G, e, diff_group_apply(A, e, p, X))
-        !ismissing(expected) && @test isapprox(𝔤, Y1, expected)
+        # the identity acts trivially, so the base point is p
+        @test is_vector(M, p, diff_group_apply(A, e, p, X))
+        !ismissing(expected) && @test isapprox(M, q, Y1, expected; atol = atol)
     end
 end
 
@@ -424,9 +430,15 @@ function LieGroups.Test.test_diff_right_compose(
     end
 end
 """
-    LieGroups.Test.test_diff_conjugate(A::GroupAction, g, p, X; expected=missing)
+    LieGroups.Test.test_diff_conjugate(G::AbstractLieGroup, g, h, X; kwargs...)
 
-Test  `diff_conjugate`
+Test  `diff_conjugate`.
+
+# Keyword arguments
+* `atol::Real=sqrt(eps(real(number_eltype(X))))`: the absolute tolerance for the tests
+* `expected=missing`: the result of `diff_conjugate(G, g, h, X)`,
+  if not provided, only consistency between the allocating and the in-place variant is checked.
+* `test_mutating::Bool=true`: test the mutating functions
 """
 function LieGroups.Test.test_diff_conjugate(
         G::AbstractLieGroup,
@@ -561,6 +573,8 @@ function LieGroups.Test.test_exp_log(
                 log!(G, Y2, k2)
                 @test isapprox(𝔤, Y1, Y2)
             end
+            # exp / log at g, check that they are inverses of each other
+            @test isapprox(G, exp(G, g, log(G, g, h)), h; atol = atol)
         end
     end
     return nothing
@@ -576,7 +590,7 @@ Test `hat` and `vee` for given Lie group element `g` and a Lie Algebra vector `X
 
 # Keyword arguments
 
-* `expected_value=missing`: the expected value of `vee(G,X)`
+* `expected_value=missing`: the expected value of `vee(𝔤, X)`
 * `test_mutating::Bool=true`: test the mutating functions
 * `test_vee::Bool=true`: test the vee function
 * `test_hat::Bool=true`: test the hat function
@@ -641,8 +655,8 @@ Test the function `identity_element(G)` or `identity_element(G, T)`.
 # Keyword arguments
 
 * `expected_value=missing`: the expected value of the call to `identity_element`
-* `identity_type=missing`; provide a type `T? to test `identity_element(G, T)`
-  the case of `nothing` calls the one-parameter version
+* `identity_type=missing`: provide a type `T` to test `identity_element(G, T)`;
+  the default `missing` calls the one-parameter version
 * `test_mutating::Bool=true`: test the mutating functions
 """
 function LieGroups.Test.test_identity_element(
@@ -658,7 +672,7 @@ function LieGroups.Test.test_identity_element(
             e = identity_element(G, identity_type)
         end
         if !ismissing(expected_value)
-            @test identity_element(G) == expected_value
+            @test e == expected_value
         end
         if test_mutating
             e2 = copy(G, e)
@@ -711,13 +725,15 @@ function LieGroups.Test.test_is_flat(G::AbstractLieGroup; expected = missing)
 end
 
 """
-    LieGroups.Test.test_inv_compose(G::AbstractLieGroup, g, h, X; kwargs...)
+    LieGroups.Test.test_inv_compose(G::AbstractLieGroup, g, h; kwargs...)
 
 Test the special functions combining inv and compose, `inv_left_compose` and `inv_right_compose`.
 For these tests both `compose` and `inv` are required.
 
 # Keyword arguments
 
+* `expected_left=missing`: the expected value of ``g^{-1}∘h``, if not provided, it is computed with `compose` and `inv`
+* `expected_right=missing`: the expected value of ``g∘h^{-1}``, if not provided, it is computed with `compose` and `inv`
 * `test_left::Bool=true`: test ``g^{-1}∘h``
 * `test_mutating::Bool=true`: test the mutating functions
 * `test_right::Bool=true`: test ``g∘h^{-1}``
@@ -835,7 +851,7 @@ function LieGroups.Test.test_inv(
             @test inv(G, e) === e
             if test_mutating
                 e2 = copy(G, g)
-                inv!(G, e2, e)
+                inv!(G, e2, identity_element(G, typeof(g)))
                 @test is_identity(G, e2)
                 e3 = copy(G, g)
                 inv!(G, e3, e) # materialize identity
@@ -847,11 +863,11 @@ function LieGroups.Test.test_inv(
 end
 
 """
-    LieGroups.Test.test_is_identity(G::AbstractLieGroup, g)
+    LieGroups.Test.test_is_identity(G::AbstractLieGroup)
 
 Test that the `Identity` returns that `is_identity` is true and that it is a point
 """
-function LieGroups.Test.test_identity(G::AbstractLieGroup)
+function LieGroups.Test.test_is_identity(G::AbstractLieGroup)
     @testset "Identity" begin
         e = Identity(G)
         @test is_point(G, e; error = :error)
@@ -870,10 +886,9 @@ end
 Test  `inner`.
 
 # Keyword arguments
-* `expected=missing`: the result of the lie bracket
-  if not provided, nonnegativity of inner products of vectors with themselves is tested
-  as well as consistency with the inner product at the identity element called on the
-  manifold.
+* `expected=missing`: the result of the inner product of `X` and `Y`.
+  In any case, the nonnegativity of inner products of vectors with themselves is tested
+  as well as consistency with the inner product called on the Lie group at `g`.
 """
 function LieGroups.Test.test_inner(G::AbstractLieGroup, g, X, Y; expected = missing)
     return @testset "inner" begin
@@ -892,7 +907,8 @@ end
 #
 # --- J
 """
-    LieGroups.Test.test_jacobian_conjugate(G::AbstractLieGroup, g, h, basis=DefaultLieAlgebraOrthogonalBasis();
+    LieGroups.Test.test_jacobian_conjugate(G::AbstractLieGroup, g, h;
+        basis=DefaultLieAlgebraOrthogonalBasis(),
         expected=missing,
         test_mutating=true,
         kwargs...
@@ -933,8 +949,8 @@ end
         kwargs...
     )
 
-test `jacobian_exp`.
-
+Test `jacobian_exp`.
+The `kwargs...` are passed down to the `isapprox` checks.
 """
 function LieGroups.Test.test_jacobian_exp(
         G::AbstractLieGroup, X;
@@ -997,10 +1013,9 @@ Test  `norm` on the Lie Algebra and the pass-through from the Lie group.
 
 # Keyword arguments
 
-* `expected=missing`: the result of the lie bracket
-  if not provided, nonnegativity of inner products of vectors with themselves is tested
-  as well as consistency with the inner product at the identity element called on the
-  manifold.
+* `expected=missing`: the result of the norm of `X`.
+  In any case, the nonnegativity of the norm is tested
+  as well as consistency with the norm called on the Lie group at `g`.
 
 """
 function LieGroups.Test.test_norm(G::AbstractLieGroup, g, X; expected = missing)
@@ -1019,7 +1034,7 @@ end
 #
 # --- P
 """
-    LieGroups.Test.test_push_pull_tangent(G::AbstractLieGroup, g, X; expected=missing, atol=0)
+    LieGroups.Test.test_push_pull_tangent(G::AbstractLieGroup, g, X; kwargs...)
 
 Test [`push_forward_tangent`](@ref) and [`pull_back_tangent`](@ref).
 
@@ -1077,15 +1092,17 @@ end
 #
 # --- R
 """
-    LieGroups.Test.test_rand(G::AbstractLieGroup)
+    LieGroups.Test.test_rand(G::AbstractLieGroup, g; kwargs...)
 
 Test the random function, both the allocating and the in-place variant,
 as well as the variant with an `rng`, if one is provided.
+The point `g` is copied to provide the memory for the in-place variants.
 
-both the random point and the random tangent vector variants are tested.
+Both the random point and the random tangent vector variants are tested.
 
 # Keyword arguments
 
+* `atol::Real=0`: the absolute tolerance for the checks of the random points and vectors
 * `test_mutating::Bool=true`: test the mutating functions
 * `rng=missing`: test with a specific random number generator
 """
@@ -1138,12 +1155,12 @@ end
     LieGroups.Test.test_show(G, repr_string::AbstractString)
 
 Test that show methods work as expected.
-For now this (only) checks that `"\$G"` yields the `repr_string`.
+For now this (only) checks that `repr(G)` yields the `repr_string`.
 
 Requires `show` (or `repr`) to be implemented.
 """
 function LieGroups.Test.test_show(G::Union{GroupAction, AbstractLieGroup}, repr_string::AbstractString)
-    @testset "repr(G, g, h)" begin
+    @testset "repr(G)" begin
         @test repr(G) == repr_string
     end
     return nothing
@@ -1157,6 +1174,9 @@ end
 
 Test the [`AbstractLieGroup`](@ref) ``G`` based on a `Dict` of properties and a `Dict` of `expectations`.
 
+All `:Points` are checked with `is_point` on `G` and all `:Vectors` with `is_point` on its Lie algebra,
+also those that no other test uses.
+
 Possible properties are
 
 * `:Aliased` is a boolean (same as `:Mutating` by default) whether to test the mutating variants with aliased input
@@ -1164,25 +1184,35 @@ Possible properties are
   Note that if `f` is in `:Functions`, and `f!` makes sense, for example for `compose`,
   it is assumed that both are defined.
 * `:Points` is a vector of at least 2 points on `G`, the first is not allowed to be the identity numerically
-* `:Vectors` is a vector of at least 2 elements from the Lie algebra `𝔤` og `G`
+* `:Vectors` is a vector of at least 2 elements from the Lie algebra `𝔤` of `G`
 * `:Mutating` is a boolean (`true` by default) whether to test the mutating variants of functions or not.
 * `:Name` is a name of the test. If not provided, defaults to `"\$G"`
 * `:Rng` is a random number generator, if provided, the random functions are tested with this generator as well
 
 Possible `expectations` are
 
-* `:adjoint` for the result of `'conjugate` in the case where `diff_conjugate` is not implemented
+* `:adjoint` for the result of `adjoint` in the case where `diff_conjugate` is not implemented
 * `:atol => 0.0` a global absolute tolerance
-* `:atols -> Dict()` a dictionary `function -> atol` for specific function tested.
-* `:conjugate` for the result of `conjugate
+* `:atols => Dict()` a dictionary `function => atol` for specific function tested.
+* `:conjugate` for the result of `conjugate`
 * `:conjugate_default => false` to activate the test of the default implementation of `conjugate`
+* `:diff_conjugate` for the result of `diff_conjugate` with respect to the first two points and the first vector.
 * `:diff_inv` for the result of `diff_inv` with respect to the first point and the first vector.
 * `:diff_left_compose` for the result of `diff_left_compose` with respect to the first two points and the first vector.
 * `:diff_right_compose` for the result of `diff_right_compose` with respect to the first two points and the first vector.
-* `:inv_left_compose` for the result of `inv_left_right_compose` with respect to the first two points
+* `:identity_element` for the result of `identity_element` for the type of the first point
+* `:injectivity_radius` for the result of `injectivity_radius(G)`
+* `:inner` for the result of `inner` of the first two vectors
+* `:inv` for the result of `inv` of the first point
+* `:inv_left_compose` for the result of `inv_left_compose` with respect to the first two points
 * `:inv_right_compose` for the result of `inv_right_compose` with respect to the first two points
-* `:repr` is a sting one gets from `repr(G)`
-* `:vee` for the result of `vee(G, X)` where `X` is the first of the vectors
+* `:is_flat` for the result of `is_flat(G)`
+* `:jacobian_conjugate` for the result of `jacobian_conjugate` with respect to the first two points
+* `:jacobian_exp` for the result of `jacobian_exp` at the first vector
+* `:lie_bracket` for the result of `lie_bracket` of the first two vectors
+* `:norm` for the result of `norm` of the first vector
+* `:repr` is a string one gets from `repr(G)`
+* `:vee` for the result of `vee(𝔤, X)` where `X` is the first of the vectors
 """
 function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, expectations::Dict = Dict())
     atol = get(expectations, :atol, 0.0)
@@ -1194,6 +1224,16 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
     test_name = get(properties, :Name, "$G")
     function_atols = get(expectations, :atols, Dict())
     return @testset "$(test_name)" begin
+        # all given points and vectors are valid
+        @testset "is_point" begin
+            for g in points
+                @test is_point(G, g; error = :error, atol = atol)
+            end
+            𝔤 = LieAlgebra(G)
+            for X in vectors
+                @test is_point(𝔤, X; error = :error, atol = atol)
+            end
+        end
         # Call function tests based on their presence in alphabetical order
         #
         #
@@ -1366,7 +1406,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
             LieGroups.Test.test_is_flat(G; expected = isf)
         end
         if (is_identity in functions)
-            LieGroups.Test.test_identity(G)
+            LieGroups.Test.test_is_identity(G)
         end
         #
         #
@@ -1379,7 +1419,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
         end
         if (jacobian_exp in functions)
             expected = get(expectations, :jacobian_exp, missing)
-            LieGroups.Test.test_jacobian_exp(G, vectors[1]; expected = expected)
+            LieGroups.Test.test_jacobian_exp(G, vectors[1]; expected = expected, test_mutating = mutating)
         end
         #
         #
@@ -1439,24 +1479,26 @@ Test the [`GroupAction`](@ref) ``A`` based on a `Dict` of `properties` and a `Di
 
 Possible properties are
 
+* `:Aliased` is a boolean (same as `:Mutating` by default) whether to test the mutating variants with aliased input
 * `:AlgebraVectors` is a vector of at least 3 elements from the Lie algebra `𝔤` of `G`
-* `:Functions` is a vector of all defined functions for `G`
-  Note that if `f` is in `:Functions`, and `f!` makes sense, for example for `compose`,
+* `:Functions` is a vector of all defined functions for `A`
+  Note that if `f` is in `:Functions`, and `f!` makes sense, for example for `apply`,
   it is assumed that both are defined.
 * `:GroupPoints` is a vector of at least three points on `G`, the first is not allowed to be the identity numerically
 * `:ManifoldPoints` is a vector of at least three points on `M`
 * `:TangentVectors` is a vector of at least three tangent vectors on `M`, each in the tangent space of the corresponding `:ManifoldPoint`
 * `:Mutating` is a boolean (`true` by default) whether to test the mutating variants of functions or not.
-* `:Name` is a name of the test. If not provided, defaults to `"\$G"`
+* `:Name` is a name of the test. If not provided, defaults to `"\$A"`
 
 Possible `expectations` are
 
 * `:apply` for the result of `apply` on the first group and manifold point
-* `:diff_apply` for the result of `apply` on the first group and manifold point together with the first tangent vector
+* `:diff_apply` for the result of `diff_apply` on the first group and manifold point together with the first tangent vector
+* `:diff_group_apply` for the result of `diff_group_apply` on the first group and manifold point together with the first Lie algebra vector
 * `:atol` a global absolute tolerance, defaults to `1e-8`
 * `:group` is the `AbstractLieGroup` describing the action
 * `:manifold` is the `AbstractManifold` the action acts upon
-* `:repr` is a sting one gets from `repr(G)`
+* `:repr` is a string one gets from `repr(A)`
 """
 function LieGroups.Test.test_group_action(A::GroupAction, properties::Dict, expectations::Dict = Dict())
     atol = get(expectations, :atol, 1.0e-8)
@@ -1480,7 +1522,8 @@ function LieGroups.Test.test_group_action(A::GroupAction, properties::Dict, expe
         if (apply in functions)
             v = get(expectations, :apply, missing)
             LieGroups.Test.test_apply(
-                A, group_points[1], manifold_points[1]; expected = v, test_mutating = mutating, test_aliased = aliased
+                A, group_points[1], manifold_points[1];
+                atol = atol, expected = v, test_mutating = mutating, test_aliased = aliased
             )
         end
         if (diff_apply in functions)
@@ -1490,6 +1533,7 @@ function LieGroups.Test.test_group_action(A::GroupAction, properties::Dict, expe
                 group_points[1],
                 manifold_points[1],
                 tangent_vectors[1];
+                atol = atol,
                 expected = v,
                 test_mutating = mutating,
                 test_aliased = aliased,
@@ -1502,6 +1546,7 @@ function LieGroups.Test.test_group_action(A::GroupAction, properties::Dict, expe
                 group_points[1],
                 manifold_points[1],
                 algebra_vectors[1];
+                atol = atol,
                 expected = v,
                 test_mutating = mutating,
                 test_aliased = aliased,

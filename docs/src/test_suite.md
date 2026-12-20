@@ -28,7 +28,6 @@ LieGroups.Test.test_diff_inv
 LieGroups.Test.test_diff_left_compose
 LieGroups.Test.test_diff_right_compose
 LieGroups.Test.test_exp_log
-LieGroups.Test.test_identity
 LieGroups.Test.test_hat_vee
 LieGroups.Test.test_identity_element
 LieGroups.Test.test_injectivity_radius
@@ -36,6 +35,7 @@ LieGroups.Test.test_inner
 LieGroups.Test.test_inv
 LieGroups.Test.test_inv_compose
 LieGroups.Test.test_is_flat
+LieGroups.Test.test_is_identity
 LieGroups.Test.test_jacobian_conjugate
 LieGroups.Test.test_jacobian_exp
 LieGroups.Test.test_lie_bracket

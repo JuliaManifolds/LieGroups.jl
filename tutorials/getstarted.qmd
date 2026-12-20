@@ -161,13 +161,16 @@ Alternatively one can start with the right composition and its ``[differential](
 
 The left-invariant metric is in general not right-invariant, except for compact Lie groups and their direct products with translations, see for example [LatifiToomanian:2013](@cite) for an even more general proof.
 
-With respect to this metric on the manifold the exponential and logarithmic maps are given by
+The exponential and logarithmic maps used in `LieGroups.jl` are the ones of a Cartan-Schouten connection, given by
 
 ```math
 \exp_g(X) = g ∘ \exp_𝒢(X)
 \quad\text{with its inverse}\quad
 \log_g(h) = \log_𝒢(g^{-1}∘h)
 ```
+
+They agree with the Riemannian exponential and logarithmic maps of the left-invariant metric only if this metric is also right-invariant,
+for example on $\mathrm{SO}(3)$, but not on $\mathrm{SE}(3)$.
 
 With respect to these geodesics and the representation in the Lie algebra, parallel transport
 simplifies to the identity. To still access the Riemannian exponential map with respect to the
@@ -218,7 +221,7 @@ but before applying the second group operation on $𝒢_2$ one of the elements i
 from an element of $𝒢_1$. The group operation reads for $(g_1,g_2), (h_1,h_2) ∈ 𝒢$
 
 ```math
-(g_1,g_2) ∘ (h_1,h_2) := (g_1 ⋆ h_1, σ_{h_1}(g_2) ⋄ h_2).
+(g_1,g_2) ∘ (h_1,h_2) := (g_1 ⋆ h_1, g_2 ⋄ σ_{g_1}(h_2)).
 ```
 
 ### Rigid body motions
@@ -241,12 +244,13 @@ for the semidirect product Lie group. This is defined whenever for two Lie group
 action is clear, because there exists a reasonable default. Otherwise the full form
 
 ```{julia}
-LeftSemidirectProductLieGroup(SO3, T3, LeftGroupOperationAction())
+LeftSemidirectProductLieGroup(SO3, T3, LeftMultiplicationGroupAction(); action_on = ActionActsOnRight())
 ```
 
 is necessary. Here, the first `Left` for the semidirect product refers to the fact that
 the left group acts on the right one before the right group operation is performed.
-[`LeftGroupOperationAction`](@ref) refers to that the group operation – left multiplication with a matrix – is applied here.
+[`LeftMultiplicationGroupAction`](@ref) is the action: a rotation matrix multiplies a translation vector from the left.
+[`ActionActsOnRight`](@ref) determines which translation is rotated: in the formula above, the rotation $g_1$ acts on the translation $h_2$ of the second element.
 
 For this case, any point $\mathrm{SE}(3)$ is a tuple of a rotation matrix and a vector.
 We model this using [RecursiveArrayTools.jl](https://docs.sciml.ai/RecursiveArrayTools/stable/),
