@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `diff_conjugate` and `diff_inv` on the `SpecialEuclideanGroup`. With them `adjoint` and `jacobian_conjugate` work there.
 * `diff_apply` and `diff_apply!` for `LeftMultiplicationGroupAction`.
 * `diff_group_apply` and `diff_group_apply!` at the identity for row-wise left multiplication.
+* `LieGroups.Test.test_conjugate` tests aliased input, controlled by a `test_aliased` keyword.
 
 ### Fixed
 
@@ -132,6 +133,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `AdditionGroupAction` and `RotationAroundAxisAction` now accept the identity element.
 * `diff_group_apply` at the identity no longer defaults to `Float64`.
 * `show` for `GroupOperationAction` now prints the action type as a positional argument.
+* `LieGroups.Test.test_lie_group` applies a tolerance given for `inv` in `:atols` to the test of `inv` only.
+* `LieGroups.Test.test_lie_group` compares the norm with the expectation `:norm`.
+* `LieGroups.Test.test_compose` checks that composing with the identity returns the other argument.
 
 ## [0.1.12] 2026-08-24
 

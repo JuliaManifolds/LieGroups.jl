@@ -87,7 +87,7 @@ Test  `compose` for given Lie group elements `g`, `h`.
 
 * `atol::Real=0`: the absolute tolerance for the tests of zero-vectors
 * `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
-* `test_identity::Bool=true`: test that composing with the identity yields the identity (requires `identity_element`)
+* `test_identity::Bool=true`: test that composing with the identity yields the other argument (requires `identity_element`)
 * `test_inverse::Bool=true`: test that `g^{-1}g` is the identity (requires `inv`, `inv!`, and `is_identity`)
 * `test_mutating::Bool=true`: test the mutating functions
 """
@@ -118,6 +118,14 @@ function LieGroups.Test.test_compose(
                     compose!(G, k2, g_inv, g_)
                     @test isapprox(G, k1, k2; atol = atol)
                     @test is_identity(G, k2; atol = atol)
+                end
+            end
+        end
+        if test_identity
+            for g_ in [g, h]
+                for e in [Identity(G), identity_element(G, typeof(g))]
+                    @test isapprox(G, compose(G, g_, e), g_; atol = atol)
+                    @test isapprox(G, compose(G, e, g_), g_; atol = atol)
                 end
             end
         end
@@ -163,13 +171,14 @@ Test  `conjugate`.
 
 # Keyword arguments
 * `expected=missing`: the result of the conjugate with a concrete expected result.
-* `test_default=false`: Since the conjugate can be computed using
-  `compose` and `inv` – this test can check that this default provides the same result
+* `test_default::Bool=true`: since the conjugate can be computed using
+  `compose` and `inv`, this test checks that this default provides the same result
 * `test_mutating::Bool=true`: test the mutating functions
+* `test_aliased::Bool=test_mutating`: test aliased input on the mutating variants.
 """
 function LieGroups.Test.test_conjugate(
         G::AbstractLieGroup, g, h;
-        expected = missing, test_default::Bool = true, test_mutating::Bool = true,
+        expected = missing, test_default::Bool = true, test_mutating::Bool = true, test_aliased::Bool = test_mutating,
     )
     @testset "conjugate" begin
         k1 = conjugate(G, g, h)
@@ -178,6 +187,14 @@ function LieGroups.Test.test_conjugate(
             k2 = copy(G, g)
             conjugate!(G, k2, g, h)
             @test isapprox(G, k1, k2)
+            if test_aliased
+                k3 = copy(G, g)
+                conjugate!(G, k3, k3, h)
+                @test isapprox(G, k1, k3)
+                k4 = copy(G, h)
+                conjugate!(G, k4, g, k4)
+                @test isapprox(G, k1, k4)
+            end
         end
         if !ismissing(expected)
             @test isapprox(G, k1, expected)
@@ -240,15 +257,14 @@ function LieGroups.Test.test_diff_apply(
         Y1 = diff_apply(A, g, p, X)
         M = base_manifold(A)
         q = apply(A, g, p)
-        G = base_lie_group(A)
-        is_vector(G, q, Y1)
+        @test is_vector(M, q, Y1; error = :error)
         if test_mutating
             Y2 = copy(M, p, X)
             diff_apply!(A, Y2, g, p, X)
             @test isapprox(M, q, Y1, Y2)
             if test_aliased
                 Y3 = copy(M, p, X)
-                diff_apply!(A, Y3, g, Y3, X)
+                diff_apply!(A, Y3, g, p, Y3)
                 @test isapprox(M, q, Y1, Y3)
             end
         end
@@ -1209,7 +1225,8 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
             v = get(expectations, :conjugate, missing)
             td = get(expectations, :conjugate_default, false)
             LieGroups.Test.test_conjugate(
-                G, points[1], points[2]; expected = v, test_mutating = mutating, test_default = td
+                G, points[1], points[2];
+                expected = v, test_mutating = mutating, test_aliased = aliased, test_default = td
             )
         end
         # Either `copyto` or the default with `identity_element` available
@@ -1333,7 +1350,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
             LieGroups.Test.test_inner(G, points[1], vectors[1], vectors[2]; expected = v)
         end
         if (inv in functions)
-            atol = get(function_atols, inv, atol)
+            inv_atol = get(function_atols, inv, atol)
             inv_g = get(expectations, :inv, missing)
             LieGroups.Test.test_inv(
                 G,
@@ -1341,7 +1358,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
                 test_mutating = mutating,
                 test_aliased = aliased,
                 expected = inv_g,
-                atol,
+                atol = inv_atol,
             )
         end
         if (is_flat in functions)
@@ -1376,7 +1393,7 @@ function LieGroups.Test.test_lie_group(G::AbstractLieGroup, properties::Dict, ex
         #
         # --- N
         if (norm in functions)
-            v = get(expectations, :inner, missing)
+            v = get(expectations, :norm, missing)
             LieGroups.Test.test_norm(G, points[1], vectors[1]; expected = v)
         end
 
@@ -1442,7 +1459,7 @@ Possible `expectations` are
 * `:repr` is a sting one gets from `repr(G)`
 """
 function LieGroups.Test.test_group_action(A::GroupAction, properties::Dict, expectations::Dict = Dict())
-    a_tol = get(expectations, :atol, 1.0e-8)
+    atol = get(expectations, :atol, 1.0e-8)
     mutating = get(properties, :Mutating, true)
     aliased = get(properties, :Aliased, mutating)
     functions = get(properties, :Functions, Function[])
