@@ -566,12 +566,11 @@ end
 function ManifoldsBase.get_vector(
         G::AbstractLieGroup, g, c, B::AbstractBasis{<:Any, TangentSpaceType}
     )
-    return get_vector(
-        LieAlgebra(G),
-        c,
-        B;
-        tangent_vector_type = ManifoldsBase.tangent_vector_type(G, typeof(g)),
-    )
+    # The point determines the representation, but coordinates can require a wider scalar type.
+    R = ManifoldsBase.number_eltype(g)
+    S = promote_type(R, eltype(c))
+    T = S === R ? typeof(g) : typeof(ManifoldsBase.allocate(G, g, S))
+    return get_vector(LieAlgebra(G), c, B; tangent_vector_type = ManifoldsBase.tangent_vector_type(G, T))
 end
 function ManifoldsBase.get_vector(
         G::AbstractLieGroup{𝔽, O}, ::Identity{O}, c, B::AbstractBasis{<:Any, TangentSpaceType}
