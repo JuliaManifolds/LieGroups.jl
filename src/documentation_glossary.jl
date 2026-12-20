@@ -11,85 +11,52 @@
 #
 # to keep naming, notation, and formatting in a unified way
 
-# In general every dictionary here can be either `:Symbol-> String` or `:Symbol -> Dictionary entries`
-
-_LIEGROUPS_DOC_TYPE = Dict{Symbol, Union{String, Dict, Function}}
-
-_manopt_glossary = _LIEGROUPS_DOC_TYPE()
-
-# easier access functions
-"""
-    glossary(s::Symbol, args...; kwargs...)
-    glossary(g::Dict, s::Symbol, args...; kwargs...)
-
-Access an entry in the glossary at `Symbol` s
-
-if that entry is
-* a string, this is returned
-* a function, it is called with `args...` and `kwargs...` passed
-* a dictionary, then the arguments and keyword arguments are passed to this dictionary, assuming `args[1]` is a symbol
-"""
-#Do not attach the doc string here for now, since there is no internals section in the documentation yet
-# maybe TODO: provide better error messages if an entry is not found.
-glossary(s::Symbol, args...; kwargs...) = glossary(_manopt_glossary, s, args...; kwargs...)
-function glossary(g::_LIEGROUPS_DOC_TYPE, s::Symbol, args...; kwargs...)
-    return glossary(g[s], args...; kwargs...)
-end
-# an entry with a symbol and a description stands for its symbol
-glossary(g::_LIEGROUPS_DOC_TYPE; kwargs...) = glossary(g, :symbol; kwargs...)
-glossary(s::String, args...; kwargs...) = s
-glossary(f::Function, args...; kwargs...) = f(args...; kwargs...)
-
-define!(s::Symbol, args...) = define!(_manopt_glossary, s, args...)
-function define!(g::_LIEGROUPS_DOC_TYPE, s::Symbol, e::Union{String, Function})
-    g[s] = e
-    return g
-end
-function define!(g::_LIEGROUPS_DOC_TYPE, s1::Symbol, s2::Symbol, args...)
-    !(haskey(g, s1)) && (g[s1] = _LIEGROUPS_DOC_TYPE())
-    define!(g[s1], s2, args...)
-    return g
-end
+# generate Glossary for LieGroups.jl
+Glossaries.@Glossary()
+# Set a glossary for LieGroups.jl
+_glossary = Glossaries.Glossary()
+# Set this as the current glossary for this module
+current_glossary!(_glossary)
 
 # ---
 # LaTeX
 # Define LaTeX shortcuts
-_tex(args...; kwargs...) = glossary(:LaTeX, args...; kwargs...)
+_glossary[:LaTeX] = Glossaries.Glossary()
+_glossary_tex_terms = _glossary[:LaTeX]
+__tex_formatter = Glossaries.Math()
+_tex(args...; kwargs...) = __tex_formatter(_glossary_tex_terms, args...; kwargs...)
 # Keep the entries in alphabetical order; letters that differ only in case go lowercase first.
-define!(
-    :LaTeX,
-    :aligned,
+Glossaries.define!(
+    _glossary_tex_terms, :aligned, :math,
     (lines...) -> raw"\begin{aligned} " * join(lines, raw"\\ ") * raw"\end{aligned}",
 )
-define!(:LaTeX, :big, raw"\big")
-define!(:LaTeX, :Big, raw"\Big")
-define!(:LaTeX, :bigl, raw"\bigl")
-define!(:LaTeX, :Bigl, raw"\Bigl")
-define!(:LaTeX, :bigr, raw"\bigr")
-define!(:LaTeX, :Bigr, raw"\Bigr")
-define!(:LaTeX, :Cal, (letter) -> raw"\mathcal " * "$letter")
-define!(:LaTeX, :cos, raw"\cos")
-define!(:LaTeX, :def, raw"\coloneqq")
-define!(:LaTeX, :exp, raw"\exp")
-define!(:LaTeX, :frac, (a, b) -> raw"\frac" * "{$a}{$b}")
-define!(:LaTeX, :frak, (letter) -> raw"\mathfrak " * "$letter")
-define!(:LaTeX, :l, "") # lazy fallback for sets
-define!(:LaTeX, :log, raw"\log")
-define!(
-    :LaTeX, :norm, (term; index = "") -> raw"\lVert" * " $term " * raw"\rVert" * "_{$index}"
+Glossaries.define!(_glossary_tex_terms, :big, :math, raw"\big")
+Glossaries.define!(_glossary_tex_terms, :Big, :math, raw"\Big")
+Glossaries.define!(_glossary_tex_terms, :bigl, :math, raw"\bigl")
+Glossaries.define!(_glossary_tex_terms, :Bigl, :math, raw"\Bigl")
+Glossaries.define!(_glossary_tex_terms, :bigr, :math, raw"\bigr")
+Glossaries.define!(_glossary_tex_terms, :Bigr, :math, raw"\Bigr")
+Glossaries.define!(_glossary_tex_terms, :Cal, :math, (letter) -> raw"\mathcal " * "$letter")
+Glossaries.define!(_glossary_tex_terms, :cos, :math, raw"\cos")
+Glossaries.define!(_glossary_tex_terms, :def, :math, raw"\coloneqq")
+Glossaries.define!(_glossary_tex_terms, :exp, :math, raw"\exp")
+Glossaries.define!(_glossary_tex_terms, :frac, :math, (a, b) -> raw"\frac" * "{$a}{$b}")
+Glossaries.define!(_glossary_tex_terms, :frak, :math, (letter) -> raw"\mathfrak " * "$letter")
+Glossaries.define!(_glossary_tex_terms, :l, :math, "") # lazy fallback for sets
+Glossaries.define!(_glossary_tex_terms, :log, :math, raw"\log")
+Glossaries.define!(
+    _glossary_tex_terms, :norm, :math, (term; index = "") -> raw"\lVert" * " $term " * raw"\rVert" * "_{$index}"
 )
-define!(
-    :LaTeX,
-    :pmatrix,
+Glossaries.define!(
+    _glossary_tex_terms, :pmatrix, :math,
     (lines...) -> raw"\begin{pmatrix} " * join(lines, raw"\\ ") * raw"\end{pmatrix}",
 )
-define!(:LaTeX, :qquad, raw"\qquad")
-define!(:LaTeX, :quad, raw"\quad")
-define!(:LaTeX, :r, "") # lazy fallback for sets
-define!(:LaTeX, :rm, (letter) -> raw"\mathrm" * "{$letter}")
-define!(
-    :LaTeX,
-    :Set,
+Glossaries.define!(_glossary_tex_terms, :qquad, :math, raw"\qquad")
+Glossaries.define!(_glossary_tex_terms, :quad, :math, raw"\quad")
+Glossaries.define!(_glossary_tex_terms, :r, :math, "") # lazy fallback for sets
+Glossaries.define!(_glossary_tex_terms, :rm, :math, (letter) -> raw"\mathrm" * "{$letter}")
+Glossaries.define!(
+    _glossary_tex_terms, :Set, :math,
     (content, size = "") ->
     _tex(Symbol("$(size)l")) *
         raw"\{ " *
@@ -97,9 +64,8 @@ define!(
         _tex(Symbol("$(size)r")) *
         raw" \}",
 )
-define!(
-    :LaTeX,
-    :SetDef,
+Glossaries.define!(
+    _glossary_tex_terms, :SetDef, :math,
     (elem, cond, size = "") ->
     _tex(
         :Set,
@@ -107,113 +73,117 @@ define!(
         size,
     ),
 )
-define!(:LaTeX, :sin, raw"\sin")
-define!(:LaTeX, :sqrt, (term) -> raw"\sqrt" * "{$term}")
-define!(:LaTeX, :sum, raw"\sum")
-define!(:LaTeX, :text, (text) -> raw"\text" * "{$(text)}")
-define!(:LaTeX, :transp, raw"\mathrm{T}")
-define!(:LaTeX, :vec, (v) -> raw"\mathbf" * "{$v}")
+Glossaries.define!(_glossary_tex_terms, :sin, :math, raw"\sin")
+Glossaries.define!(_glossary_tex_terms, :sqrt, :math, (term) -> raw"\sqrt" * "{$term}")
+Glossaries.define!(_glossary_tex_terms, :sum, :math, raw"\sum")
+Glossaries.define!(_glossary_tex_terms, :text, :math, (text) -> raw"\text" * "{$(text)}")
+Glossaries.define!(_glossary_tex_terms, :transp, :math, raw"\mathrm{T}")
+Glossaries.define!(_glossary_tex_terms, :vec, :math, (v) -> raw"\mathbf" * "{$v}")
 
 #
 # ---
 # Links that might be nice to be kept generic
 # Collect short forms for links, especially Interdocs ones.
-_link(args...; kwargs...) = glossary(:Link, args...; kwargs...)
+_glossary[:Link] = Glossaries.Glossary()
+_glossary_links = _glossary[:Link]
+__link_formatter = Glossaries.Plain(:link)
+_link(args...; kwargs...) = __link_formatter(_glossary_links, args...; kwargs...)
 
-define!(
-    :Link,
-    :AbstractManifold,
+Glossaries.define!(
+    _glossary_links, :AbstractManifold, :link,
     "[`AbstractManifold`](@extref `ManifoldsBase.AbstractManifold`)",
 )
-define!(
-    :Link,
-    :isapprox,
+Glossaries.define!(
+    _glossary_links, :isapprox, :link,
     "[`isapprox`](@extref `Base.isapprox-Tuple{AbstractManifold, Any, Any, Any}`)",
 )
-define!(
-    :Link,
-    :ManifoldsBase,
+Glossaries.define!(
+    _glossary_links, :ManifoldsBase, :link,
     "[`ManifoldsBase.jl`](https://juliamanifolds.github.io/ManifoldsBase.jl/)",
 )
-define!(:Link, :TangentSpace, "[`TangentSpace`](@extref `ManifoldsBase.TangentSpace`)")
-define!(
-    :Link,
-    :zero_vector,
+Glossaries.define!(_glossary_links, :TangentSpace, :link, "[`TangentSpace`](@extref `ManifoldsBase.TangentSpace`)")
+Glossaries.define!(
+    _glossary_links, :zero_vector, :link,
     "[`zero_vector`](@extref `ManifoldsBase.zero_vector-Tuple{AbstractManifold, Any}`)",
 )
 
 #
 # ---
 # Mathematics and semantic symbols
-# :symbol the symbol,
+# :math the symbol,
 # :description the description
-_math(args...; kwargs...) = glossary(:Math, args...; kwargs...)
+_glossary[:Math] = Glossaries.Glossary()
+_glossary_math_terms = _glossary[:Math]
+__math_formatter = Glossaries.Math()
+_math(args...; kwargs...) = __math_formatter(_glossary_math_terms, args...; kwargs...)
 # Keep the entries in alphabetical order; letters that differ only in case go lowercase first,
 # and the entries named by a symbol go last.
-define!(:Math, :act, () -> _math(:GroupAction))
-define!(:Math, :Ad, () -> _math(:Adjoint))
-define!(:Math, :Adjoint, :symbol, raw"\mathrm{Ad}")
-define!(:Math, :Adjoint, :description, "the adjoint operation")
-define!(:Math, :d, :symbol, raw"\mathrm{d}")
-define!(:Math, :d, :description, "the Lie algebra derivative operator")
-define!(:Math, :D, :symbol, raw"\mathrm{D}")
-define!(:Math, :D, :description, "the derivative operator")
-define!(:Math, :e, _tex(:rm, "e"))
-define!(:Math, :G, (; G = "G") -> _math(:LieGroup, :symbol; G = G))
-define!(:Math, :GroupAction, :symbol, "⋅")
-define!(:Math, :GroupAction, :description, "a Lie Group Action")
-define!(:Math, :GroupOp, :symbol, "∘")
-define!(:Math, :GroupOp, :description, "the Lie Group operation")
-define!(:Math, :i, _tex(:rm, "i"))
-define!(:Math, :LieAlgebra, :symbol, (; g = "g") -> _tex(:frak, g))
-define!(:Math, :LieAlgebra, :description, "the Lie algebra")
-define!(:Math, :LieGroup, :symbol, (; G = "G") -> _tex(:Cal, G))
-define!(:Math, :LieGroup, :description, "the Lie Group")
-define!(:Math, :M, (; M = "M") -> _math(:Manifold, :symbol; M = M))
-define!(:Math, :Manifold, :symbol, (; M = "M") -> _tex(:Cal, M))
-define!(:Math, :Manifold, :description, "the Riemannian manifold")
-define!(:Math, :mapsto, raw"\mapsto")
-define!(:Math, :O, :symbol, _tex(:rm, "O"))
-define!(:Math, :O, :description, "the orthogonal group")
-define!(:Math, :rightarrow, raw"\rightarrow")
-define!(:Math, :se, :symbol, _tex(:frak, "se"))
-define!(:Math, :se, :description, "the Lie algebra of the special Euclidean group")
-define!(:Math, :SE, :symbol, _tex(:rm, "SE"))
-define!(:Math, :SE, :description, "the special Euclidean group")
-define!(:Math, :sl, :symbol, _tex(:frak, "sl"))
-define!(:Math, :sl, :description, "the Lie algebra of the special linear group")
-define!(:Math, :SL, :symbol, _tex(:rm, "SL"))
-define!(:Math, :SL, :description, "the special linear group")
-define!(:Math, :so, :symbol, _tex(:frak, "so"))
-define!(:Math, :so, :description, "the Lie algebra of the special orthogonal group")
-define!(:Math, :SO, :symbol, _tex(:rm, "SO"))
-define!(:Math, :SO, :description, "the special orthogonal group")
-define!(:Math, :sp, :symbol, _tex(:frak, "sp"))
-define!(:Math, :sp, :description, "the Lie algebra of the real symplectic group")
-define!(:Math, :Sp, :symbol, _tex(:rm, "Sp"))
-define!(:Math, :Sp, :description, "the real symplectic group")
-define!(:Math, :SU, :symbol, _tex(:rm, "SU"))
-define!(:Math, :SU, :description, "the special unitary group")
-define!(:Math, :t, :symbol, _tex(:frak, "t"))
-define!(:Math, :t, :description, "the Lie algebra of the translation group")
-define!(:Math, :T, :symbol, _tex(:Cal, "T"))
-define!(:Math, :T, :description, "the translation group")
-define!(:Math, :u, :symbol, _tex(:frak, "u"))
-define!(:Math, :u, :description, "the Lie Algebra of the unitary group")
-define!(:Math, :U, :symbol, _tex(:rm, "U"))
-define!(:Math, :U, :description, "the unitary group")
-define!(:Math, :∘, () -> _math(:GroupOp))
-define!(:Math, :⋅, () -> _math(:GroupAction))
-define!(:Math, :𝔤, (; g = "g") -> _math(:LieAlgebra, :symbol; g = g))
+Glossaries.define!(_glossary_math_terms, :act, :math, () -> _math(:GroupAction))
+Glossaries.define!(_glossary_math_terms, :Ad, :math, () -> _math(:Adjoint))
+Glossaries.define!(_glossary_math_terms, :Adjoint, :math, raw"\mathrm{Ad}")
+Glossaries.define!(_glossary_math_terms, :Adjoint, :description, "the adjoint operation")
+Glossaries.define!(_glossary_math_terms, :d, :math, raw"\mathrm{d}")
+Glossaries.define!(_glossary_math_terms, :d, :description, "the Lie algebra derivative operator")
+Glossaries.define!(_glossary_math_terms, :D, :math, raw"\mathrm{D}")
+Glossaries.define!(_glossary_math_terms, :D, :description, "the derivative operator")
+Glossaries.define!(_glossary_math_terms, :e, :math, _tex(:rm, "e"))
+Glossaries.define!(_glossary_math_terms, :G, :math, (; G = "G") -> _math(:LieGroup; G = G))
+Glossaries.define!(_glossary_math_terms, :GroupAction, :math, "⋅")
+Glossaries.define!(_glossary_math_terms, :GroupAction, :description, "a Lie Group Action")
+Glossaries.define!(_glossary_math_terms, :GroupOp, :math, "∘")
+Glossaries.define!(_glossary_math_terms, :GroupOp, :description, "the Lie Group operation")
+Glossaries.define!(_glossary_math_terms, :i, :math, _tex(:rm, "i"))
+Glossaries.define!(_glossary_math_terms, :LieAlgebra, :math, (; g = "g") -> _tex(:frak, g))
+Glossaries.define!(_glossary_math_terms, :LieAlgebra, :description, "the Lie algebra")
+Glossaries.define!(_glossary_math_terms, :LieGroup, :math, (; G = "G") -> _tex(:Cal, G))
+Glossaries.define!(_glossary_math_terms, :LieGroup, :description, "the Lie Group")
+Glossaries.define!(_glossary_math_terms, :M, :math, (; M = "M") -> _math(:Manifold; M = M))
+Glossaries.define!(_glossary_math_terms, :Manifold, :math, (; M = "M") -> _tex(:Cal, M))
+Glossaries.define!(_glossary_math_terms, :Manifold, :description, "the Riemannian manifold")
+Glossaries.define!(_glossary_math_terms, :mapsto, :math, raw"\mapsto")
+Glossaries.define!(_glossary_math_terms, :O, :math, _tex(:rm, "O"))
+Glossaries.define!(_glossary_math_terms, :O, :description, "the orthogonal group")
+Glossaries.define!(_glossary_math_terms, :rightarrow, :math, raw"\rightarrow")
+Glossaries.define!(_glossary_math_terms, :se, :math, _tex(:frak, "se"))
+Glossaries.define!(_glossary_math_terms, :se, :description, "the Lie algebra of the special Euclidean group")
+Glossaries.define!(_glossary_math_terms, :SE, :math, _tex(:rm, "SE"))
+Glossaries.define!(_glossary_math_terms, :SE, :description, "the special Euclidean group")
+Glossaries.define!(_glossary_math_terms, :sl, :math, _tex(:frak, "sl"))
+Glossaries.define!(_glossary_math_terms, :sl, :description, "the Lie algebra of the special linear group")
+Glossaries.define!(_glossary_math_terms, :SL, :math, _tex(:rm, "SL"))
+Glossaries.define!(_glossary_math_terms, :SL, :description, "the special linear group")
+Glossaries.define!(_glossary_math_terms, :so, :math, _tex(:frak, "so"))
+Glossaries.define!(_glossary_math_terms, :so, :description, "the Lie algebra of the special orthogonal group")
+Glossaries.define!(_glossary_math_terms, :SO, :math, _tex(:rm, "SO"))
+Glossaries.define!(_glossary_math_terms, :SO, :description, "the special orthogonal group")
+Glossaries.define!(_glossary_math_terms, :sp, :math, _tex(:frak, "sp"))
+Glossaries.define!(_glossary_math_terms, :sp, :description, "the Lie algebra of the real symplectic group")
+Glossaries.define!(_glossary_math_terms, :Sp, :math, _tex(:rm, "Sp"))
+Glossaries.define!(_glossary_math_terms, :Sp, :description, "the real symplectic group")
+Glossaries.define!(_glossary_math_terms, :SU, :math, _tex(:rm, "SU"))
+Glossaries.define!(_glossary_math_terms, :SU, :description, "the special unitary group")
+Glossaries.define!(_glossary_math_terms, :t, :math, _tex(:frak, "t"))
+Glossaries.define!(_glossary_math_terms, :t, :description, "the Lie algebra of the translation group")
+Glossaries.define!(_glossary_math_terms, :T, :math, _tex(:Cal, "T"))
+Glossaries.define!(_glossary_math_terms, :T, :description, "the translation group")
+Glossaries.define!(_glossary_math_terms, :u, :math, _tex(:frak, "u"))
+Glossaries.define!(_glossary_math_terms, :u, :description, "the Lie Algebra of the unitary group")
+Glossaries.define!(_glossary_math_terms, :U, :math, _tex(:rm, "U"))
+Glossaries.define!(_glossary_math_terms, :U, :description, "the unitary group")
+Glossaries.define!(_glossary_math_terms, :∘, :math, () -> _math(:GroupOp))
+Glossaries.define!(_glossary_math_terms, :⋅, :math, () -> _math(:GroupAction))
+Glossaries.define!(_glossary_math_terms, :𝔤, :math, (; g = "g") -> _math(:LieAlgebra; g = g))
 
 #
 # ---
 # Notes
-_note(args...; kwargs...) = glossary(:Note, args...; kwargs...)
+_glossary[:Note] = Glossaries.Glossary()
+_glossary_notes = _glossary[:Note]
+__note_formatter = Glossaries.Plain(:note)
+_note(args...; kwargs...) = __note_formatter(_glossary_notes, args...; kwargs...)
 
-define!(
-    :Note,
-    :LeftInverseActionIsRight,
+Glossaries.define!(
+    _glossary_notes, :LeftInverseActionIsRight, :note,
     """
     ```math
     τ_g(τ_h(p))
@@ -225,9 +195,8 @@ define!(
     """,
 )
 
-define!(
-    :Note,
-    :RightInverseActionIsLeft,
+Glossaries.define!(
+    _glossary_notes, :RightInverseActionIsLeft, :note,
     """
     ```math
     σ_g(σ_h(p))

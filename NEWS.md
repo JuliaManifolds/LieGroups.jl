@@ -24,11 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `diff_group_apply` and `diff_group_apply!` at the identity for row-wise left multiplication.
 * `LieGroups.Test.test_conjugate` tests aliased input, controlled by a `test_aliased` keyword.
 * `LieGroups.Test.test_lie_group` checks that all given points and vectors are valid.
+* the test suite runs [JET.jl](https://github.com/aviatesk/JET.jl) on the whole package and both extensions, in its own environment `test/jet` and its own CI job, on released Julia versions from 1.12 on.
 
 ### Changed
 
 * `LieGroups.Test.test_inv` also checks `inv!` with the identity element given as an array.
 * `LieGroups.Test.test_identity(G)` is renamed to `LieGroups.Test.test_is_identity(G)`, after the function `is_identity` it tests. The old name is deprecated and still works.
+* the documentation glossary uses [Glossaries.jl](https://github.com/JuliaManifolds/Glossaries.jl), as in Manopt.jl.
 
 ### Fixed
 

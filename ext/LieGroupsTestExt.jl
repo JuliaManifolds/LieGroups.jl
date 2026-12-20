@@ -105,8 +105,8 @@ function LieGroups.Test.test_compose(
         a2 = compose(G, g, compose(G, k1, h))
         @test isapprox(G, a1, a2; atol = atol)
 
+        k2 = copy(G, g)
         if test_mutating
-            k2 = copy(G, g)
             compose!(G, k2, g, h)
             @test isapprox(G, k1, k2)
         end
@@ -1079,10 +1079,10 @@ function LieGroups.Test.test_push_pull_tangent(
                 pull_back_tangent!(G, Z2, g, Y1)
                 @test isapprox(𝔤, Z1, Z2; atol = atol)
             end
-        end
-        # (c) if we did both (a) _and_ (b), check that we get back `X`.
-        if test_push_forward && test_pull_back
-            @test isapprox(𝔤, X, Z1; atol = atol)
+            # (c) if we did both (a) _and_ (b), check that we get back `X`.
+            if test_push_forward
+                @test isapprox(𝔤, X, Z1; atol = atol)
+            end
         end
     end
     return nothing

@@ -10,7 +10,7 @@ The package is named after the Norwegian mathematician [Marius Sophus Lie](https
 """
 module LieGroups
 
-using LinearAlgebra, Manifolds, ManifoldsBase, Quaternions, StaticArrays, Random
+using Glossaries, LinearAlgebra, Manifolds, ManifoldsBase, Quaternions, StaticArrays, Random
 
 #
 #

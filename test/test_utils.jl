@@ -20,8 +20,8 @@ using LieGroups, Test
     # a set definition without a size
     @test LieGroups._tex(:SetDef, "x", "y") == raw"\{ x\ |\ y \}"
     # a glossary entry with a description stands for its symbol and keeps the description
-    @test LieGroups._math(:SO) == LieGroups._math(:SO, :symbol) == raw"\mathrm{SO}"
-    @test LieGroups._math(:SO, :description) == "the special orthogonal group"
+    @test LieGroups._math(:SO) == raw"\mathrm{SO}"
+    @test LieGroups._glossary_math_terms[:SO][:description] == "the special orthogonal group"
     # accuracy near θ = 0, compared with the formula evaluated in BigFloat
     x = cos(1.0e-4)
     θ = acos(big(x))
