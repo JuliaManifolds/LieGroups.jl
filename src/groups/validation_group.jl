@@ -873,11 +873,23 @@ function push_forward_tangent!(
     return Y
 end
 
-function Base.rand(G::ValidationLieGroup; vector_at = nothing, σ::Real = 1.0, kwargs...)
+# `rand` asks the wrapped group, with or without a random number generator and a type `T`
+function Base.rand(G::ValidationLieGroup, T::Type...; kwargs...)
+    return rand(Random.default_rng(), G, T...; kwargs...)
+end
+function Base.rand(
+        rng::AbstractRNG, G::ValidationLieGroup, T::Type...;
+        vector_at = nothing, σ::Union{Nothing, Real} = nothing, kwargs...
+    )
     if vector_at !== nothing
         is_point(G, vector_at; within = rand, context = (:Input,), kwargs...)
     end
-    gX = rand(G.lie_group; vector_at = unwrap_validation(vector_at), σ = σ, kwargs...)
+    # pass σ on only when it was given: not every group takes it
+    σ_kwarg = σ === nothing ? (;) : (; σ = σ)
+    gX = rand(
+        rng, G.lie_group, map(unwrap_validation_type, T)...;
+        vector_at = unwrap_validation(vector_at), σ_kwarg..., kwargs...
+    )
     if vector_at !== nothing
         is_point(LieAlgebra(G), gX; within = rand, context = (:Output,), kwargs...)
     else
@@ -885,10 +897,28 @@ function Base.rand(G::ValidationLieGroup; vector_at = nothing, σ::Real = 1.0, k
     end
     return gX
 end
+function Base.rand(
+        𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, T::Type...; kwargs...
+    ) where {𝔽, O <: AbstractGroupOperation}
+    return rand(Random.default_rng(), 𝔤, T...; kwargs...)
+end
+function Base.rand(
+        rng::AbstractRNG, 𝔤::LieAlgebra{𝔽, O, <:ValidationLieGroup}, T::Type...;
+        vector_at = nothing, σ::Union{Nothing, Real} = nothing, kwargs...
+    ) where {𝔽, O <: AbstractGroupOperation}
+    G = base_lie_group(𝔤).lie_group
+    σ_kwarg = σ === nothing ? (;) : (; σ = σ)
+    X = rand(rng, LieAlgebra(G), map(unwrap_validation_type, T)...; σ_kwarg..., kwargs...)
+    is_point(𝔤, X; within = rand, context = (:Output,), kwargs...)
+    # without a type the element is returned wrapped, as `zero_vector` and `hat` return it
+    return isempty(T) ? ValidationLieAlgebraTangentVector(X) : X
+end
 
 function Random.rand!(
-        rng::AbstractRNG, G::ValidationLieGroup, gX; vector_at = nothing, σ::Real = 1.0, kwargs...
+        rng::AbstractRNG, G::ValidationLieGroup, gX; vector_at = nothing, σ::Union{Nothing, Real} = nothing, kwargs...
     )
+    # pass σ on only when it was given: not every group takes it
+    σ_kwarg = σ === nothing ? (;) : (; σ = σ)
     if vector_at !== nothing
         is_point(G, vector_at; within = rand, context = (:Input,), kwargs...)
         rand!(
@@ -896,11 +926,11 @@ function Random.rand!(
             G.lie_group,
             unwrap_validation(gX);
             vector_at = unwrap_validation(vector_at),
-            σ = σ,
+            σ_kwarg...,
             kwargs...,
         )
     else
-        rand!(rng, G.lie_group, unwrap_validation(gX); σ = σ, kwargs...)
+        rand!(rng, G.lie_group, unwrap_validation(gX); σ_kwarg..., kwargs...)
     end
     if vector_at !== nothing
         is_point(LieAlgebra(G), gX; within = rand, context = (:Output,), kwargs...)

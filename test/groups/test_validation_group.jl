@@ -1,4 +1,4 @@
-using LieGroups, Random, Test, ManifoldsBase
+using LieGroups, Random, Test, ManifoldsBase, RecursiveArrayTools
 using Manifolds: flat
 
 @testset "Validation Lie group" begin
@@ -125,6 +125,23 @@ using Manifolds: flat
         VS = ValidationLieGroup(SO3)
         @test is_point(SO3, rand(Random.MersenneTwister(1), VS; σ = 0.5))
         @test is_point(SO3, rand!(VS, zeros(3, 3); σ = 0.5))
+        # rand passes σ on only when it was given: a product group takes none, a given one arrives
+        VP = ValidationLieGroup(SO3 × TranslationGroup(3))
+        @test is_point(VP, rand(VP))
+        @test is_point(VP, rand!(VP, rand(VP)))
+        @test rand(Random.Xoshiro(1), VG; σ = 0.5) ≈ 0.5 * rand(Random.Xoshiro(1), VG)
+        # every form of rand returns what the wrapped group returns
+        SE3 = SpecialEuclideanGroup(3)
+        VSE = ValidationLieGroup(SE3)
+        @test rand(Random.Xoshiro(1), VSE) == rand(Random.Xoshiro(1), SE3)
+        @test rand(Random.Xoshiro(1), VSE, Matrix{Float64}) == rand(Random.Xoshiro(1), SE3, Matrix{Float64})
+        @test rand(VSE, Matrix{Float64}) isa Matrix{Float64}
+        C = CircleGroup()
+        VC = ValidationLieGroup(C)
+        @test rand(Random.Xoshiro(1), LieAlgebra(VC)).value == rand(Random.Xoshiro(1), LieAlgebra(C))
+        @test rand(Random.Xoshiro(1), LieAlgebra(VC), ComplexF64) == rand(Random.Xoshiro(1), LieAlgebra(C), ComplexF64)
+        @test rand(LieAlgebra(VC)) isa ValidationLieAlgebraTangentVector{ComplexF64}
+        @test rand(LieAlgebra(VC), ComplexF64) isa ComplexF64
         Y = zero_vector(LieAlgebra(VG))
         @test Y isa ValidationLieAlgebraTangentVector
         @test Y.value == zeros(3)

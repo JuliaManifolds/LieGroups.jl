@@ -5,7 +5,10 @@ All notable Changes to the Julia package `LieGroups.jl` will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.13] unreleased
+## [0.1.13] 2026-12-20
+
+Most of this version is based on an LLM-based code analysis, so the following list is also
+a bit long-ish to cover all detail.
 
 ### Added
 
@@ -146,6 +149,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `LieGroups.Test.test_compose` checks that composing with the identity returns the other argument.
 * `LieGroups.Test.test_diff_group_apply` checks the differential as a tangent vector of the manifold the group acts on and takes an `atol` keyword that `LieGroups.Test.test_group_action` fills from `:atol`.
 * `LieGroups.Test.test_group_action` passes the expectation `:atol` to `test_apply` and `test_diff_apply`, which take an `atol` keyword.
+* `rand` on a `ValidationLieGroup` and on its Lie algebra asks the wrapped Lie group also when called with a random number generator or a type: it returns a matrix on the `SpecialEuclideanGroup` and works on the Lie algebra of the `CircleGroup`.
 
 ## [0.1.12] 2026-08-24
 
