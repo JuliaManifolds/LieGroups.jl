@@ -1320,7 +1320,7 @@ Base.@propagate_inbounds function ManifoldsBase.submanifold_component(
         X::Union{AbstractMatrix, SpecialEuclideanMatrixTangentVector},
         ::Val{:Rotation},
     )
-    n = ManifoldsBase.get_parameter(base_manifold(𝔤)[1].size)[1]
+    n = ManifoldsBase.get_parameter(base_manifold(base_lie_group(𝔤))[1].size)[1]
     return view(ManifoldsBase.internal_value(X), 1:n, 1:n)
 end
 Base.@propagate_inbounds function ManifoldsBase.submanifold_component(
@@ -1342,7 +1342,7 @@ Base.@propagate_inbounds function ManifoldsBase.submanifold_component(
         X,
         ::Val{:Translation},
     )
-    n = ManifoldsBase.get_parameter(base_manifold(𝔤)[1].size)[1]
+    n = ManifoldsBase.get_parameter(base_manifold(base_lie_group(𝔤))[1].size)[1]
     return view(ManifoldsBase.internal_value(X), 1:n, n + 1)
 end
 Base.@propagate_inbounds function ManifoldsBase.submanifold_component(
