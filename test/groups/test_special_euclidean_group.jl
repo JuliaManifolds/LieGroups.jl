@@ -458,6 +458,10 @@ include("jacobian_exp_series_reference.jl")
         eGm = identity_element(G)
         @test_throws DomainError is_point(G, g1f; error = :error)
         @test is_point(G, eG; error = :error)
+        # without throwing: false, with a message if asked for
+        @test !is_point(G, g1f)
+        @test_logs (:info,) is_point(G, g1f; error = :info)
+        @test_logs (:warn,) is_point(G, g1f; error = :warn)
         @test_throws DomainError is_point(G, Identity(Gr); error = :error)
 
         @test is_point(Gr, Identity(Gr); error = :error)
@@ -481,9 +485,17 @@ include("jacobian_exp_series_reference.jl")
         @test_throws DomainError is_vector(G, eG, X1f; error = :error)
         @test_throws DomainError is_vector(G, eGm, X1f; error = :error)
         @test_throws DomainError is_point(𝔤, X1f; error = :error)
+        @test !is_vector(G, eGm, X1f)
+        @test_logs (:info,) is_vector(G, eGm, X1f; error = :info)
+        @test_logs (:warn,) is_vector(G, eGm, X1f; error = :warn)
         # test internal fallback as well
         X1ft = SpecialEuclideanMatrixTangentVector(X1f)
         @test ManifoldsBase.check_size(𝔤, X1ft) isa DomainError
+        # the size checks of wrapped points and the point check of a rotation–translation pair
+        gw = SpecialEuclideanMatrixPoint(eGm)
+        @test ManifoldsBase.check_size(G, gw) === nothing
+        @test ManifoldsBase.check_size(G, gw, SpecialEuclideanMatrixTangentVector(X1)) === nothing
+        @test ManifoldsBase.check_point(G, ArrayPartition([1.0 0.0; 0.0 1.0], [0.0, 0.0])) === nothing
         # not skew
         X2f = [0.0 -0.63 0.0; 0.23 0.0 1.0; 0.0 0.0 0.0]
         @test_throws DomainError is_vector(G, eG, X2f; error = :error)

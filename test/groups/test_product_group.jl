@@ -95,6 +95,10 @@ using LieGroups, Test, ManifoldsBase, Random, RecursiveArrayTools, LinearAlgebra
         @test ManifoldsBase.check_size(G, Identity(G)) === nothing
         @test ManifoldsBase.check_size(G, Identity(G), X) === nothing
         @test ManifoldsBase.check_size(G, Identity(MatrixMultiplicationGroupOperation())) isa DomainError
+        # the size and point checks of the group itself, which is_point does not pass through
+        @test ManifoldsBase.check_size(G, g) === nothing
+        @test ManifoldsBase.check_size(G, g, X) === nothing
+        @test ManifoldsBase.check_point(G, g) === nothing
     end
     @testset "The product constructor is inferred" begin
         @test manifold_dimension(@inferred ProductLieGroup(TranslationGroup(3), TranslationGroup(1))) == 4
