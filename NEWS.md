@@ -132,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `AdditionGroupAction` and `RotationAroundAxisAction` now accept the identity element.
 * `diff_group_apply` at the identity no longer defaults to `Float64`.
 * `show` for `GroupOperationAction` now prints the action type as a positional argument.
+* `get_vector(G, g, c, B)` accounts for the coordinate scalar type when inferring the tangent vector type from an array point.
+* `get_vector` and `get_coordinates` support homogeneous matrices on `SpecialEuclideanGroup` with `DefaultOrthogonalBasis` and `DefaultOrthonormalBasis`.
 
 ## [0.1.12] 2026-08-24
 

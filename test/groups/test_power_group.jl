@@ -18,6 +18,12 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
     pG2 = PowerLieGroup(TranslationGroup(2), NestedPowerRepresentation(), 2)
     g, h = [[1.0, 0.0], [0.0, 3.0]], [[0.0, 1.0], [2.0, 0.0]]
     X, Y = [[0.0, 0.1], [0.2, 0.0]], [[0.1, 0.2], [0.0, 0.3]]
+    @testset "Coordinate promotion preserves nested storage" begin
+        c = BigFloat[1, 2, 3, 4]
+        Z = get_vector(pG2, g, c, DefaultLieAlgebraOrthogonalBasis())
+        @test Z isa Vector{Vector{BigFloat}}
+        @test Z == [c[1:2], c[3:4]]
+    end
     @testset "convenience access" begin
         @test g[pG2, 1] === g[1]
     end

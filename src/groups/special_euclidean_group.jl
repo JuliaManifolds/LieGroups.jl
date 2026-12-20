@@ -1425,8 +1425,64 @@ function get_vector_lie(
         𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
         c, B::DefaultLieAlgebraOrthogonalBasis,
     )
-    T = typeof(one(Float64) + one(ManifoldsBase.number_eltype(c)))
+    T = float(ManifoldsBase.number_eltype(c))
     return get_vector_lie!(𝔤, zero_vector(𝔤, Matrix{T}), c, B)
+end
+
+# Bases of the manifold SE(n) is built on. In the homogeneous matrix representation these
+# work factor by factor on the rotation and translation blocks, initialize the last row,
+# and allocate the requested matrix type.
+const _SEManifoldBasis = Union{
+    ManifoldsBase.DefaultBasis, DefaultOrthogonalBasis, DefaultOrthonormalBasis, ManifoldsBase.VeeOrthogonalBasis,
+}
+const _SEMatrixTangent = Union{AbstractMatrix, SpecialEuclideanMatrixTangentVector}
+# the factor manifolds, blocks of `X`, base points at the identity, and coordinate ranges, in the order of the factors
+function _SE_factors(𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup}, X)
+    G = base_lie_group(𝔤)
+    M = base_manifold(G)
+    e = identity_element(G, Matrix{ManifoldsBase.number_eltype(X)})
+    dims = map(manifold_dimension, M.manifolds)
+    ranges = (1:dims[1], (dims[1] + 1):(dims[1] + dims[2]))
+    return M.manifolds, submanifold_components(𝔤, X), submanifold_components(G, e), ranges
+end
+function ManifoldsBase._get_vector(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        c, B::_SEManifoldBasis, ::Nothing,
+    )
+    T = float(ManifoldsBase.number_eltype(c))
+    return ManifoldsBase._get_vector(𝔤, c, B, Matrix{T})
+end
+function ManifoldsBase._get_vector(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        c, B::_SEManifoldBasis, T::Type{<:_SEMatrixTangent},
+    )
+    return get_vector!(𝔤, zero_vector(𝔤, T), c, B)
+end
+function ManifoldsBase._get_vector!(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        X::_SEMatrixTangent, c, B::_SEManifoldBasis,
+    )
+    init_constants!(𝔤, X)
+    Ms, Xs, es, rs = _SE_factors(𝔤, X)
+    get_vector!(Ms[1], Xs[1], es[1], view(c, rs[1]), B)
+    get_vector!(Ms[2], Xs[2], es[2], view(c, rs[2]), B)
+    return X
+end
+function ManifoldsBase._get_coordinates(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        X::_SEMatrixTangent, B::_SEManifoldBasis,
+    )
+    c = Vector{ManifoldsBase.number_eltype(X)}(undef, manifold_dimension(base_lie_group(𝔤)))
+    return get_coordinates!(𝔤, c, X, B)
+end
+function ManifoldsBase._get_coordinates!(
+        𝔤::LieAlgebra{ℝ, <:SpecialEuclideanGroupOperation, <:SpecialEuclideanGroup},
+        c, X::_SEMatrixTangent, B::_SEManifoldBasis,
+    )
+    Ms, Xs, es, rs = _SE_factors(𝔤, X)
+    get_coordinates!(Ms[1], view(c, rs[1]), es[1], Xs[1], B)
+    get_coordinates!(Ms[2], view(c, rs[2]), es[2], Xs[2], B)
+    return c
 end
 
 #
