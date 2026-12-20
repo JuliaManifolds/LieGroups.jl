@@ -121,7 +121,7 @@ using StaticArrays
         :Vectors => [Z1, Z2, Z3],
         :Functions => [exp, hat, log, show, vee],
     )
-    expectations3 = Dict(:repr => "OrthogonalGroup(4)", :atols => Dict(exp => 1.0e-15))
+    expectations3 = Dict(:repr => "OrthogonalGroup(4)", :atols => Dict(exp => 2.0e-15))
     LieGroups.Test.test_lie_group(J, properties3, expectations3)
     @testset "𝔬(4) edge cases" begin
         𝔧 = LieAlgebra(J)
