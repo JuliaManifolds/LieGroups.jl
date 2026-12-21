@@ -262,7 +262,7 @@ _doc_lie_bracket_SGal3 = """
 Compute the Lie bracket ``[X, Y] = XY - YX`` of two tangent vectors `X`, `Y` of the Lie algebra of the
 [`SpecialGalileanGroup`](@ref)`(3)`, i.e. the matrix commutator of their ``5×5`` `hat` representations.
 
-In the ``((\\Omega, \\nu), (\\rho, \\iota))`` block form (see [`hat`](@ref)) this reduces to
+In the ``((\\Omega, \\nu), (\\rho, \\iota))`` block form (see [`hat`](@ref hat(::typeof(LieAlgebra(SpecialGalileanGroup(3))), ::Any))) this reduces to
 ```math
 [X, Y] = \\bigl(
 (\\Omega_X \\Omega_Y - \\Omega_Y \\Omega_X,\\ \\Omega_X \\nu_Y - \\Omega_Y \\nu_X),\\

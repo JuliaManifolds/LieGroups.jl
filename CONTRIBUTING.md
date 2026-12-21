@@ -7,9 +7,9 @@ The following is a set of guidelines to [`LieGroups.jl`](https://juliamanifolds.
 
 #### Table of contents
 
-- [Contributing to `LieGroups.jl`](#Contributing-to-liegroupsjl)
-      - [Table of Contents](#Table-of-Contents)
-  - [How to just ask a question](#How-to-ask-a-question)
+- [Contributing to `LieGroups.jl`](#Contributing-to-LieGroups.jl)
+  - [Table of contents](#Table-of-contents)
+  - [How to just ask a question](#How-to-just-ask-a-question)
   - [How to file an issue](#How-to-file-an-issue)
   - [How to contribute](#How-to-contribute)
   - [Code style](#Code-style)
@@ -22,7 +22,7 @@ You can also ask your question on [discourse.julialang.org](https://discourse.ju
 
 ## How to file an issue
 
-If you found a bug or want to propose a feature, please open an issue in within the [GitHub repository](https://github.com/JuliaManifolds/LieGroups.jl/issues).
+If you found a bug or want to propose a feature, please open an issue in the [GitHub repository](https://github.com/JuliaManifolds/LieGroups.jl/issues).
 
 ## How to contribute
 
@@ -39,7 +39,7 @@ Please consider a few internal conventions:
 - Define a Lie group, a Lie group action, or a Lie algebra in its own file. Include all related functions in the same file
 - an alphabetical order of functions in every file is preferable.
 - The preceding implies that the mutating variant of a function follows the non-mutating variant.
-- Document both the allocating and the mutating variants of a function. To avoid duplication, attach one doc string defined before both functions and attach it to both.
+- Document both the allocating and the mutating variants of a function. To avoid duplication, define one docstring before both functions and attach it to both.
 - There should be no dangling `=` signs.
 - Add a newline between things of different types (struct/method/const).
 - Add a newline between methods for different functions (including allocating/mutating variants).

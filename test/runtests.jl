@@ -2,7 +2,7 @@
 #
 #
 
-using LieGroups, Test
+using LieGroups, Pkg, Test
 
 function include_test(path)
     @info "Testing $path"
@@ -49,4 +49,14 @@ end
     end
     include("test_utils.jl")
     include("test_aqua.jl")
+    # On CI, JET runs in its own job. It comes last, since it switches the active environment.
+    # When running the tests locally the following still activates the env and runs JET,
+    # on released Julia versions from 1.12 on, where JET.jl accepts the module of an extension.
+    if get(ENV, "CI", "false") != "true" && VERSION >= v"1.12" && isempty(VERSION.prerelease)
+        @testset "JET.jl in its own environment" begin
+            Pkg.activate(joinpath(@__DIR__, "jet"))
+            Pkg.instantiate()
+            include_test("jet/runtests.jl")
+        end
+    end
 end

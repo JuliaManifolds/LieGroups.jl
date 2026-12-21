@@ -1,7 +1,7 @@
 <div align="center">
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JuliaManifolds/LieGroups.jl/main/docs/src/assets/logo_text_readme_dark.png">
-      <img alt="Manifolds.jl logo with text on the side" src="https://raw.githubusercontent.com/JuliaManifolds/LieGroups.jl//main/docs/src/assets/logo_text_readme.png">
+      <img alt="LieGroups.jl logo with text on the side" src="https://raw.githubusercontent.com/JuliaManifolds/LieGroups.jl/main/docs/src/assets/logo_text_readme.png">
     </picture>
 </div>
 
@@ -11,6 +11,7 @@
 | [![](https://img.shields.io/badge/docs-dev-blue.svg)](https://juliamanifolds.github.io/LieGroups.jl/dev/) | [![CI](https://github.com/JuliaManifolds/LieGroups.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/JuliaManifolds/LieGroups.jl/actions?query=workflow%3ACI+branch%3Amain) | [![DOI](https://zenodo.org/badge/481478376.svg)](https://doi.org/10.5281/zenodo.15343362)
 | | [![codecov](https://codecov.io/gh/JuliaManifolds/LieGroups.jl/graph/badge.svg?token=32odCSyJX5)](https://codecov.io/gh/JuliaManifolds/LieGroups.jl) | |
 | | [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl) | |
+| | [![JET CA](https://img.shields.io/badge/%F0%9F%9B%A9%EF%B8%8F_tested_with-JET.jl-233f9a)](https://github.com/aviatesk/JET.jl) | |
 
 This package is a rework of the Lie group features of [`Manifolds.jl`](https://juliamanifolds.github.io/Manifolds.jl/stable/) in a unified way into a separate package. It especially puts more focus on the Lie group defaults and handling the corresponding Lie algebra.
 
@@ -40,11 +41,11 @@ If you use `LieGroups.jl` in your work, please cite the following open access Ju
 
 > _Bergmann, R., Baran, M._ (2026).
 > **Groups and smooth geometry using LieGroups.jl**,
-> Proceedings of the JuliaCon Conferences, Volume 8, Number 49, page 195.
+> Proceedings of the JuliaCon Conferences, Volume 8, Number 79, page 195.
 > doi: [10.21105/jcon.00195](https://doi.org/10.21105/jcon.00195).
 <details>
 
-  <summary><code>BergmannBaran:2026</code>(BibLaTeX)</summary>
+  <summary><code>BergmannBaran:2026</code> (BibLaTeX)</summary>
 
 ```biblatex
 @article{BergmannBaran:2026,
@@ -64,12 +65,12 @@ If you use `LieGroups.jl` in your work, please cite the following open access Ju
 
 To refer to a certain version, we recommend to also cite for example
 
-> Axen, S. D., Baran, M., Bergmann, R. Tu, Y.-H, Verdier, O._ (2026) **LieGroups.jl**, Zenodo.<br>
+> _Axen, S. D., Baran, M., Bergmann, R., Tu, Y.-H., Verdier, O._ (2026) **LieGroups.jl**, Zenodo.<br>
 > doi: [10.5281/zenodo.15343362](https://doi.org/10.5281/zenodo.15343362)
 
 <details>
 
-  <summary><code>LieGroupsjl-zenodo-mostrecent</code> (BibLaTeX)</summary>
+  <summary><code>liegroupsjl-zenodo-mostrecent</code> (BibLaTeX)</summary>
 
 ```biblatex
 @software{liegroupsjl-zenodo-mostrecent,
@@ -88,4 +89,4 @@ for the most recent version or a corresponding version specific DOI, see [the li
 > [!NOTE]
 > This is a rework of the features from [`Manifolds.jl`](https://juliamanifolds.github.io/Manifolds.jl/stable/).
 > See [transition from Manifolds.jl](https://juliamanifolds.github.io/LieGroups.jl/stable/tutorials/transition/) for a comprehensive list how to update your code.
-> This especially also includes a few different choices in default behaviour that is different from the [`Manifolds.jl`](https://juliamanifolds.github.io/Manifolds.jl/stable/) one. For purely manifold-based operations, any Lie group still is “build upon” a Riemannian manifold.
+> This especially also includes a few different choices in default behaviour that is different from the [`Manifolds.jl`](https://juliamanifolds.github.io/Manifolds.jl/stable/) one. For purely manifold-based operations, any Lie group still is “built upon” a Riemannian manifold.

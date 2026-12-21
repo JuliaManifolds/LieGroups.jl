@@ -130,6 +130,9 @@ using LieGroups, Test, ManifoldsBase, Random, LinearAlgebra
         @test isapprox(log(PH, ga), Xa)
         @test isapprox(exp(PH, Xa), ga)
         @test is_vector(PH, ga, Xa)
+        # the size checks of the group itself, which is_point and is_vector do not pass through
+        @test ManifoldsBase.check_size(PH, ga) === nothing
+        @test ManifoldsBase.check_size(PH, ga, Xa) === nothing
         # a factor without a representation size, with affine matrices as points
         PSE = PowerLieGroup(SpecialEuclideanGroup(2), NestedPowerRepresentation(), 2)
         m1 = [0.0 -1.0 1.0; 1.0 0.0 0.0; 0.0 0.0 1.0] # rotation by π/2, translation by (1, 0)

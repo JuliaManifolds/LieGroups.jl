@@ -32,7 +32,7 @@
             "orcid": "0000-0003-3699-6244"
         }
     ],
-    "description": "LieGroups.jl is a library of Lie groups, Lie algebras",
+    "description": "LieGroups.jl is a library of Lie groups, Lie algebras, and group actions in Julia.",
     "keywords": [
         "Lie group",
         "Lie algebra",

@@ -70,6 +70,9 @@ using ManifoldsBase: ℝ, ℂ, ℍ
         @test identity_element(G, QuaternionF64) == Quaternions.quat(1.0)
         # numbers in, numbers out: each result is the entry of the 1×1 matrix form
         X, Y = quat(0.0, 0.3, -0.2, 0.1), quat(0.0, -0.1, 0.4, 0.2)
+        # a number has no size to check
+        @test ManifoldsBase.check_size(G, g1) === nothing
+        @test ManifoldsBase.check_size(G, g1, X) === nothing
         m(q) = fill(q, 1, 1)
         @test inv_left_compose(G, g2, g3) == inv_left_compose(G, m(g2), m(g3))[1]
         @test inv_right_compose(G, g2, g3) == inv_right_compose(G, m(g2), m(g3))[1]

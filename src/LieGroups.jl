@@ -10,7 +10,7 @@ The package is named after the Norwegian mathematician [Marius Sophus Lie](https
 """
 module LieGroups
 
-using LinearAlgebra, Manifolds, ManifoldsBase, Quaternions, StaticArrays, Random
+using Glossaries, LinearAlgebra, Manifolds, ManifoldsBase, Quaternions, StaticArrays, Random
 
 #
 #
@@ -44,7 +44,6 @@ using ManifoldsBase:
     submanifold_component,
     submanifold_components,
     tangent_vector_type
-using StaticArrays
 #
 include("documentation_glossary.jl")
 include("utils.jl")
@@ -83,7 +82,7 @@ include("groups/heisenberg_group.jl")
 include("groups/special_linear_group.jl")
 include("groups/symplectic_group.jl")
 
-# includes generic implementations for O(n), U(n), SO(n), SO(n), so we load this first
+# includes generic implementations for O(n), U(n), SO(n), SU(n), so we load this first
 include("groups/unitary_group.jl")
 include("groups/orthogonal_group.jl")
 include("groups/special_unitary_group.jl")
@@ -176,7 +175,7 @@ export inv, inv!, inv_left_compose, inv_left_compose!, inv_right_compose, inv_ri
 export isapprox, is_point, is_vector
 export exp, exp!
 export identity_element, identity_element!, is_identity, inner
-export inv, inv!, diff_inv, diff_inv!
+export diff_inv, diff_inv!
 export injectivity_radius
 export jacobian_conjugate, jacobian_conjugate!
 export jacobian_exp, jacobian_exp!

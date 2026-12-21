@@ -38,10 +38,10 @@ LieGroups.switch(::DummyRightActionType) = DummyLeftActionType()
 include("so4_edge_cases.jl")
 
 """
-    rotate_matrix(n, k1, k2, α)
+    rotation_matrix(n, k1, k2, α)
 
-Generate a rotation matrix in ``ℝ^{n×n}`` with a rotation about ``α`` (in radians)
-in the ``k_1-k_2``-plane.
+Generate a rotation matrix in ``ℝ^{n×n}`` that rotates by the angle ``α`` (in radians)
+in the ``k_1-k_2``-plane, turning the unit vector ``e_{k_2}`` towards ``e_{k_1}``.
 """
 function rotation_matrix(n, k1, k2, α)
     R = Matrix{Float64}(I, n, n)
@@ -70,8 +70,9 @@ function test_injectivity_radius end
 function test_is_flat end
 function test_inv_compose end
 function test_inv end
-function test_identity end
 function test_is_identity end
+#TODO deprecated in v0.1.13, remove in v0.2.0
+@deprecate test_identity(G::AbstractLieGroup) test_is_identity(G) false
 function test_inner end
 function test_jacobian_conjugate end
 function test_jacobian_exp end

@@ -1,0 +1,15 @@
+[deps]
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+LieGroups = "6774de46-80ba-43f8-ba42-e41071ccfc5f"
+RecursiveArrayTools = "731186ca-8d62-57ce-b412-fbd966d074cd"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+LieGroups = {path = "../.."}
+
+[compat]
+JET = "0.13"
+LieGroups = "0.1.8"
+RecursiveArrayTools = "2, 3, 4"
+Test = "1.10"
+julia = "1.12"

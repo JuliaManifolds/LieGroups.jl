@@ -17,6 +17,11 @@ using LieGroups, Test
     # Special cases of the safe `usinc`
     @test LieGroups.usinc_from_cos(-1.004) == 0
     @test LieGroups.usinc_from_cos(1.004) == 1.0
+    # a set definition without a size
+    @test LieGroups._tex(:SetDef, "x", "y") == raw"\{ x\ |\ y \}"
+    # a glossary entry with a description stands for its symbol and keeps the description
+    @test LieGroups._math(:SO) == raw"\mathrm{SO}"
+    @test LieGroups._glossary_math_terms[:SO][:description] == "the special orthogonal group"
     # accuracy near θ = 0, compared with the formula evaluated in BigFloat
     x = cos(1.0e-4)
     θ = acos(big(x))

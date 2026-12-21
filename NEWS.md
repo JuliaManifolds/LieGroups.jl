@@ -5,7 +5,10 @@ All notable Changes to the Julia package `LieGroups.jl` will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.13] unreleased
+## [0.1.13] 2026-12-20
+
+Most of this version is based on an LLM-based code analysis, so the following list is also
+a bit long-ish to cover all detail.
 
 ### Added
 
@@ -22,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `diff_conjugate` and `diff_inv` on the `SpecialEuclideanGroup`. With them `adjoint` and `jacobian_conjugate` work there.
 * `diff_apply` and `diff_apply!` for `LeftMultiplicationGroupAction`.
 * `diff_group_apply` and `diff_group_apply!` at the identity for row-wise left multiplication.
+* `LieGroups.Test.test_conjugate` tests aliased input, controlled by a `test_aliased` keyword.
+* `LieGroups.Test.test_lie_group` checks that all given points and vectors are valid.
+* the test suite runs [JET.jl](https://github.com/aviatesk/JET.jl) on the whole package and both extensions, in its own environment `test/jet` and its own CI job, on released Julia versions from 1.12 on.
+
+### Changed
+
+* `LieGroups.Test.test_inv` also checks `inv!` with the identity element given as an array.
+* `LieGroups.Test.test_identity(G)` is renamed to `LieGroups.Test.test_is_identity(G)`, after the function `is_identity` it tests. The old name is deprecated and still works.
+* the documentation glossary uses [Glossaries.jl](https://github.com/JuliaManifolds/Glossaries.jl), as in Manopt.jl.
 
 ### Fixed
 
@@ -132,6 +144,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `AdditionGroupAction` and `RotationAroundAxisAction` now accept the identity element.
 * `diff_group_apply` at the identity no longer defaults to `Float64`.
 * `show` for `GroupOperationAction` now prints the action type as a positional argument.
+* `LieGroups.Test.test_lie_group` applies a tolerance given for `inv` in `:atols` to the test of `inv` only.
+* `LieGroups.Test.test_lie_group` compares the norm with the expectation `:norm`.
+* `LieGroups.Test.test_compose` checks that composing with the identity returns the other argument.
+* `LieGroups.Test.test_diff_group_apply` checks the differential as a tangent vector of the manifold the group acts on and takes an `atol` keyword that `LieGroups.Test.test_group_action` fills from `:atol`.
+* `LieGroups.Test.test_group_action` passes the expectation `:atol` to `test_apply` and `test_diff_apply`, which take an `atol` keyword.
+* `rand` on a `ValidationLieGroup` and on its Lie algebra asks the wrapped Lie group also when called with a random number generator or a type: it returns a matrix on the `SpecialEuclideanGroup` and works on the Lie algebra of the `CircleGroup`.
 * `get_vector(G, g, c, B)` accounts for the coordinate scalar type when inferring the tangent vector type from an array point.
 * `get_vector` and `get_coordinates` support homogeneous matrices on `SpecialEuclideanGroup` with `DefaultOrthogonalBasis` and `DefaultOrthonormalBasis`.
 
@@ -141,11 +159,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * `jacobian_exp` for the `TranslationGroup` (identity), the `SpecialEuclideanGroup` in both variants and dimensions 2 and 3, and the `SpecialGalileanGroup(3)` (closed form from Kelly, arXiv:2312.07555, section 8). All closed forms fall back to numerically robust expansions near zero rotation angles.
 * `jacobian_exp` for a (direct) `ProductLieGroup`, assembled block-diagonally from the `jacobian_exp` of its factors.
-* Fix ambiguities with `ZeroVector`and `Identity{AdditionGroupOperation}` in addition operations. `ZeroVector` was introduced in ManifoldsBase v2.5.
 
 ### Changed
 
 * `jacobian_exp(G, g, X, b)` and `jacobian_exp!(G, J, g, X, b)` no longer take the base point `g`, since the Jacobian of the group exponential map does not depend on it: use `jacobian_exp(G, X, b)` and `jacobian_exp!(G, J, X, b)` instead. The old signatures are deprecated and still work.
+
+### Fixed
+
+* Fixed ambiguities with `ZeroVector` and `Identity{AdditionGroupOperation}` in addition operations. `ZeroVector` was introduced in ManifoldsBase v2.5.
 
 ## [0.1.11] 2026-05-05
 
@@ -161,7 +182,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-* Fixed `inv(CircleGroup(), [1.0])` (issue #94) to return the correct result instead of throwing an error.
+* Fixed `inv(CircleGroup(), [1.0])` (#94) to return the correct result instead of throwing an error.
 
 ### Added
 
@@ -233,7 +254,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Fixed an issue where internally the product manifold in a `SemidirectProductLieGroup` was accidentally splashed
 * make `×` and `ProductLieGroup` behave the same way as `×` and `ProductManifold` do
-* Fixed an issue, where `exp!(G, h, g, X)` would return a wrong result if the input `g`and the output `h`are aliased (#63).
+* Fixed an issue, where `exp!(G, h, g, X)` would return a wrong result if the input `g` and the output `h` are aliased (#63).
 * Fixed issues with the documentation of `diff_left_compose` and `diff_right_compose` that were inconsistent
 * fixed `push_forward_tangent` and `pull_back_tangent` which on general Lie groups provided a wrong default.
 * fixes an allocation bug for `apply` and `diff_apply` (#52)
@@ -253,7 +274,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 * Fixed a typo, where `within` was misspelled as `widthin` which caused errors in a few places.
-* fix `default_basis` for `LieGroup` to return a `DefaultLieAlgebraOrthogonalBasis` also when providing a point type. That way `get_vector` falls back to the manifold when called with a Lie group and a point, though this is mere a historical format and the Lie algebra approach is the recommended one.
+* fix `default_basis` for `LieGroup` to return a `DefaultLieAlgebraOrthogonalBasis` also when providing a point type. That way `get_vector` falls back to the manifold when called with a Lie group and a point, though this is merely a historical format and the Lie algebra approach is the recommended one.
 * mention `get_coordinates`, `get_vector`, `hat`, and `vee` in the transition documentation since it moved to using the `LieAlgebra` instead of the Lie group and a point.
 * Fixed `RightGroupOperationAction` to be a subtype of `AbstractRightGroupActionType`
 * Add `lie_bracket` for the SpecialEuclideanGroup.
@@ -268,7 +289,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * a test suite function for `identity_element`.
 * New StaticArrays.jl specializations for multiple functions, including:
   * `exp` and `log` on the orthogonal and special orthogonal group in 2 and 3 dimensions.
-  * `get_coordinates` and `get_vector` on the orthogonal and special orthogonal group in 2 and 3 dimensions, for `LieAlgebraOrthogonalBasis`.
+  * `get_coordinates` and `get_vector` on the orthogonal and special orthogonal group in 2 and 3 dimensions, for `DefaultLieAlgebraOrthogonalBasis`.
 * More generic implementation of non-mutating `get_vector_lie` on `AbstractProductGroupOperation` groups.
 
 ### Changed
@@ -319,7 +340,7 @@ Several structs have been changed from the pre-release, so these are breaking.
   * `GeneralLinearGroup` (formerly `GeneralLinear`)
   * `HeisenbergGroup`
   * `LeftSemidirectProductLieGroup` (formerly `SemidirectProductGroup`)
-  * `⋉` (alias for `LeftSemidirectProductGroupOperation` when a `default_left_action(G,H)` is defined for the two groups)
+  * `⋉` (constructs a `LeftSemidirectProductLieGroup` when a `default_left_action(G,H)` is defined for the two groups)
   * `PowerLieGroup` (formerly `PowerGroup`)
   * `PowerGroupOperation` to internally avoid ambiguities. Since the constructor always expects a Lie group, this is only necessary internally
   * `ProductLieGroup` (formerly `ProductGroup`)
@@ -327,7 +348,7 @@ Several structs have been changed from the pre-release, so these are breaking.
   * `SpecialLinearGroup` (formerly `SpecialLinear`)
   * `SymplecticGroup`
   * `CircleGroup` now with even three representations: Real line (mod 2π), Complex and plane circle
-  * `⋊` (alias for `RightSemidirectProductGroupOperation` when a `default_right_action(G,H)` is defined for the two groups)
+  * `⋊` (constructs a `RightSemidirectProductLieGroup` when a `default_right_action(G,H)` is defined for the two groups)
   * a `ValidationLieGroup` verifying input and output of all interface functions, similar to the [`ValidationManifold`](https://juliamanifolds.github.io/ManifoldsBase.jl/stable/manifolds/#A-manifold-for-validation) which can also be used internally.
 * `AbstractGroupOperation` as well as its concrete subtypes
   * `AdditionGroupOperation` (formerly `AdditionOperation`)
@@ -347,7 +368,7 @@ Several structs have been changed from the pre-release, so these are breaking.
 * `DefaultLieAlgebraOrthogonalBasis` (replaces `VeeOrthogonalBasis`, which is still available in `ManifoldsBase.jl`)
 * `AbstractLieGroupPoint` and `AbstractLieAlgebraTangentVector` as abstract types to introduce point and Lie algebra tangent vector representations
 * `Identity`
-* `apply`and `apply!`
+* `apply` and `apply!`
 * `base_manifold` to access the manifold within a Lie group
 * `compose` and `compose!`
 * `conjugate` and `conjugate!`
@@ -358,14 +379,14 @@ Several structs have been changed from the pre-release, so these are breaking.
 * `exp(G::LieGroup, X)` and `exp!(G::LieGroup, h, X)` (formerly `exp_lie` and `exp_lie!`)
 * `hat` and `hat!`, with slightly different signatures, since the base point is omitted.
 * `identity_element` and `identity_element!`
-* `inv` and `inv!` (`inv(::AbstractGroupAction)` was formerly `switch_direction`)
+* `inv` and `inv!` (`inv(::GroupAction)` was formerly `switch_direction`)
 * `inv_left_compose`, `inv_left_compose!` and `inv_right_compose`, `inv_right_compose!` (these functions correspond to `inverse_translate` with corresponding direction and side)
 * `is_identity`
 * `lie_bracket` and `lie_bracket!`
 * `jacobian_conjugate` (formerly `adjoint_matrix`, which is now a special case of this)
 * `log(G::LieGroup, g, h)` and `log!(G::LieGroup, X, g, h)` (formerly `log_inv` and `log_inv!`)
-* `log(G::LieGroup, ::Identity, g)` and `log!(G::LieGroup, X, ::Identity, g)` (formerly `log_lie` and `log_lie!`)
-* `switch` (formerly `switch_side`)
+* `log(G::LieGroup, g)` and `log!(G::LieGroup, X, g)` (formerly `log_lie` and `log_lie!`)
+* `switch` (formerly `switch_direction_and_side` of a `GroupOperationAction`)
 * `vee` and `vee!`, with slightly different signatures, since the base point is omitted.
 
 Compared to `Manifolds.jl`
@@ -383,7 +404,7 @@ Compared to `Manifolds.jl`
 
 ## Old Changelog pre 0.0.3
 
-__Two previous releases where done by Yueh-Hua Tu in 2022 before he was so kind to transfer the development to the JuliaManifolds GitHub organisation.__
+__Two previous releases were done by Yueh-Hua Tu in 2022 before he was so kind to transfer the development to the JuliaManifolds GitHub organization.__
 
 All notable changes to this project will be documented in this file.
 
